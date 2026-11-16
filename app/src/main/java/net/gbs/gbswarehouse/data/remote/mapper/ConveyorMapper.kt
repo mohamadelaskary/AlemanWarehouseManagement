@@ -5,15 +5,21 @@ import net.gbs.gbswarehouse.domain.model.*
 
 fun ConveyorStatusDto.toDomain(): Conveyor {
     val numericId = conveyorId.filter { it.isDigit() }.toIntOrNull() ?: 1
-    val mappedStatus = when (state.lowercase()) {
+    val normalizedState = state.lowercase().replace(" ", "").replace("_", "").replace("-", "")
+    val mappedStatus = if (!online) {
+        ConveyorStatus.OFFLINE
+    } else when (normalizedState) {
         "idle" -> ConveyorStatus.IDLE
         "running" -> ConveyorStatus.RUNNING
         "paused" -> ConveyorStatus.PAUSED
-        "stopping" -> ConveyorStatus.RUNNING
+        "stopping" -> ConveyorStatus.STOPPING
         "completed" -> ConveyorStatus.COMPLETED
-        "fault", "error", "offline" -> ConveyorStatus.ERROR
-        "manual" -> ConveyorStatus.MANUAL
-        else -> ConveyorStatus.IDLE
+        "fault", "error" -> ConveyorStatus.FAULT
+        "manual", "manualfwd", "manualforward" -> ConveyorStatus.MANUAL
+        "manualreverse", "manualrev", "reverse", "reversing" -> ConveyorStatus.MANUAL_REVERSE
+        "jogforward", "jogfwd" -> ConveyorStatus.JOG_FORWARD
+        "jogreverse", "jogrev" -> ConveyorStatus.JOG_REVERSE
+        else -> if (normalizedState.contains("reverse")) ConveyorStatus.MANUAL_REVERSE else ConveyorStatus.IDLE
     }
 
     val operation = if (!runId.isNullOrEmpty()) {
@@ -29,7 +35,7 @@ fun ConveyorStatusDto.toDomain(): Conveyor {
             requiredQuantity = targetQty,
             loadedQuantity = loadedQty,
             status = mappedStatus,
-            failureReason = if (mappedStatus == ConveyorStatus.ERROR) {
+            failureReason = if (mappedStatus == ConveyorStatus.FAULT) {
                 faultText ?: faultName
             } else null,
             salesOrderItem = salesOrderItem,
@@ -55,7 +61,9 @@ fun ConveyorStatusDto.toDomain(): Conveyor {
         salesOrderItem = salesOrderItem,
         materialCode = materialCode,
         loadedQty = loadedQty,
-        targetQty = targetQty
+        targetQty = targetQty,
+        damagedQty = damagedQty,
+        awaitingDamageConfirmation = awaitingDamageConfirmation
     )
 }
 
@@ -78,4 +86,9 @@ fun BagTypeDto.toDomain(): BagType = BagType(
     lengthToleranceUpMm = lengthToleranceUpMm,
     lengthToleranceDownMm = lengthToleranceDownMm,
     weightKg = weightKg
+)
+
+fun DamageReasonDto.toDomain(): DamageReason = DamageReason(
+    code = code,
+    text = text
 )

@@ -200,6 +200,9 @@ fun SubMenu(
                                     "issue-transfer-plants" -> navController.navigate(
                                         Screens.IssuingTransferPlants.createRoute()
                                     )
+                                    "issue-blind" -> navController.navigate(
+                                        Screens.IssueWithoutOrder.createRoute()
+                                    )
                                     "issue-direct-transfer-putaway" -> navController.navigate(
                                         Screens.DirectTransferPutAwayOrders.createRoute()
                                     )

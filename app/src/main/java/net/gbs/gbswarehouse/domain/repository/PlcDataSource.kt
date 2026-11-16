@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.Conveyor
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.LoadingEvent
 import net.gbs.gbswarehouse.domain.model.LoadingOperation
 import net.gbs.gbswarehouse.domain.model.LoadingOrder
@@ -23,7 +24,11 @@ interface PlcDataSource {
     /** Connection state of the live conveyor stream. */
     val streamStatus: StateFlow<StreamStatus>
 
+    val loadingOrders: StateFlow<List<LoadingOrder>>
+    val ordersStreamStatus: StateFlow<StreamStatus>
+
     suspend fun getConveyors(): NetworkResult<List<Conveyor>>
+    suspend fun getOrders(): NetworkResult<List<LoadingOrder>>
 
     suspend fun startLoading(
         order: LoadingOrder,
@@ -36,6 +41,16 @@ interface PlcDataSource {
     suspend fun resumeLoading(operationId: String): NetworkResult<LoadingOperation>
     suspend fun manualStart(conveyorId: Int): NetworkResult<Conveyor>
     suspend fun manualStop(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun stopConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun manualReverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun reverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun stopReverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun pauseConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun resumeConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit>
+    suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit>
+    suspend fun getDamageReasons(): NetworkResult<List<DamageReason>>
+    suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit>
     suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation>
     suspend fun reportFailure(operationId: String, reason: String): NetworkResult<LoadingOperation>
 

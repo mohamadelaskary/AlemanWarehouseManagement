@@ -134,7 +134,7 @@ fun LoadingOrderDetailsScreen(
             onConfirm = { conveyor ->
                 viewModel.startLoading(conveyor) { operation ->
                     context.startLoadingService(operation.operationId)
-                    navController.navigate(Screens.LoadingOperation.createRoute(operation.operationId))
+                    navController.navigate(Screens.LoadingConveyors.createRoute())
                 }
             }
         )
@@ -149,7 +149,7 @@ private fun LoadingOrderDetailsContent(
     val colors = AppTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
@@ -349,72 +349,76 @@ private fun ConveyorSelectSheet(
         title = stringResource(R.string.select_conveyor),
         onClose = onDismiss
     ) {
-        MarginVertical(12.dp)
-        InfoCell(
-            label = stringResource(R.string.item_name),
-            value = item.name,
-            modifier = Modifier.fillMaxWidth()
-        )
-        MarginVertical(8.dp)
-        InfoCell(
-            label = stringResource(R.string.remaining_quantity),
-            value = item.remainingQuantity.toString(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        MarginVertical(8.dp)
-        Field(
-            label = stringResource(R.string.receiving_qty),
-            hint = "0",
-            value = startQty,
-            onValueChange = onQtyChange,
-            isNumber = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        MarginVertical(8.dp)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp)
         ) {
+            MarginVertical(12.dp)
             InfoCell(
-                label = stringResource(R.string.order_quantity),
-                value = item.quantity.orTrimmed(),
-                modifier = Modifier.weight(1f)
+                label = stringResource(R.string.item_name),
+                value = item.name,
+                modifier = Modifier.fillMaxWidth()
             )
+            MarginVertical(8.dp)
             InfoCell(
-                label = stringResource(R.string.bag_weight_kg),
-                value = item.bagWeightKg.orTrimmed(),
-                modifier = Modifier.weight(1f)
+                label = stringResource(R.string.remaining_quantity),
+                value = item.remainingQuantity.toString(),
+                modifier = Modifier.fillMaxWidth()
             )
-        }
-        MarginVertical(12.dp)
-
-        if (available.isEmpty()) {
-            Text(
-                text = stringResource(R.string.no_available_conveyors),
-                color = DANGER,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+            MarginVertical(8.dp)
+            Field(
+                label = stringResource(R.string.receiving_qty),
+                hint = "0",
+                value = startQty,
+                onValueChange = onQtyChange,
+                isNumber = true,
+                modifier = Modifier.fillMaxWidth()
             )
-        } else {
-            available.forEach { conveyor ->
-                ConveyorSelectRow(
-                    conveyor = conveyor,
-                    enabled = !isStarting,
-                    onClick = { onConfirm(conveyor) }
+            MarginVertical(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                InfoCell(
+                    label = stringResource(R.string.order_quantity),
+                    value = item.quantity.orTrimmed(),
+                    modifier = Modifier.weight(1f)
                 )
-                MarginVertical(8.dp)
+                InfoCell(
+                    label = stringResource(R.string.bag_weight_kg),
+                    value = item.bagWeightKg.orTrimmed(),
+                    modifier = Modifier.weight(1f)
+                )
             }
-        }
+            MarginVertical(12.dp)
 
-        MarginVertical(12.dp)
-        FullBtn(
-            label = stringResource(R.string.cancel),
-            color = DANGER,
-            onClick = onDismiss,
-            saving = isStarting,
-            modifier = Modifier.fillMaxWidth()
-        )
-        MarginVertical(16.dp)
+            if (available.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_available_conveyors),
+                    color = DANGER,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            } else {
+                available.forEach { conveyor ->
+                    ConveyorSelectRow(
+                        conveyor = conveyor,
+                        enabled = !isStarting,
+                        onClick = { onConfirm(conveyor) }
+                    )
+                    MarginVertical(8.dp)
+                }
+            }
+
+            MarginVertical(12.dp)
+            FullBtn(
+                label = stringResource(R.string.cancel),
+                color = DANGER,
+                onClick = onDismiss,
+                saving = isStarting,
+                modifier = Modifier.fillMaxWidth()
+            )
+            MarginVertical(16.dp)
+        }
     }
 }
 

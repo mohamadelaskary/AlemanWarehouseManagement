@@ -32,6 +32,9 @@ interface IssuingRepository {
     
     suspend fun getStorageBinLocation(storageBinCode: String): NetworkResult<StorageBinLocation>
 
+    suspend fun getBlindIssueTypes(): NetworkResult<List<BlindIssueType>>
+    suspend fun createBlindIssue(request: CreateBlindIssueRequestDto): NetworkResult<String>
+
     
     // Transfer to Production
     suspend fun getTransferToProductionReservations(): NetworkResult<List<SparePartsReturnReservationOrder>>
@@ -63,6 +66,11 @@ interface IssuingRepository {
     suspend fun getFinishedGoodsFeedOrdersByCarNumber(): NetworkResult<List<FinishedGoodsFeedOrder>>
     suspend fun getFinishedGoodsFeedOrderLinesByCarNumber(carNo: String): NetworkResult<FinishedGoodsFeedOrder>
     suspend fun issueFinishedGoodsFeed(request: IssueFinishedGoodsFeedBodyDto): NetworkResult<List<FinishedGoodsFeedItem>>
+
+    // Finished goods plastic
+    suspend fun getFinishedGoodsPlasticOrdersByCarNumber(): NetworkResult<List<FinishedGoodsPlasticOrder>>
+    suspend fun getFinishedGoodsPlasticOrderLinesByCarNumber(carNo: String): NetworkResult<FinishedGoodsPlasticOrder>
+    suspend fun issueFinishedGoodsPlastic(request: IssueFinishedGoodsPlasticBodyDto): NetworkResult<List<FinishedGoodsPlasticItem>>
 
     // Transfer orders
     suspend fun getTransferOrdersByCarNumber(): NetworkResult<List<TransferOrder>>

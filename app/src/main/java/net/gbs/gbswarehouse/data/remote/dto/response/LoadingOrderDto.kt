@@ -2,9 +2,6 @@ package net.gbs.gbswarehouse.data.remote.dto.response
 
 /**
  * Response of `api/Conveyors/GetLoadingOrders`.
- *
- * There is no single-order endpoint, so the list response is the only source of
- * order data; the clicked order is reused from the object already fetched.
  */
 data class LoadingOrderDto(
     val goodsReceiptId: Int = 0,
@@ -15,6 +12,8 @@ data class LoadingOrderDto(
     val workerGroupCode: String? = null,
     val createdAt: String? = null,
     val orderType: String? = null,
+    val destination: String? = null,
+    val loadingStatus: String? = null,
     val lines: List<LoadingOrderLineDto> = emptyList()
 )
 
@@ -29,8 +28,12 @@ data class LoadingOrderLineDto(
     val uom: String? = null,
     val plantCode: String? = null,
     val loadedBags: Int = 0,
-    val bagLengthMm: Int = 0,
-    val bagWeightKg: Double = 0.0,
-    val suggestedBags: Int = 0,
-    val remainingSuggestedBags: Int = 0
+    val loadingStatus: String? = null,
+    val activeRunId: String? = null,
+    val activeConveyorId: String? = null,
+    val runStatus: String? = null,
+    val bagLengthMm: Int? = 0,
+    val bagWeightKg: Double? = 0.0,
+    val suggestedBags: Int? = 0,
+    val remainingSuggestedBags: Int? = 0
 )

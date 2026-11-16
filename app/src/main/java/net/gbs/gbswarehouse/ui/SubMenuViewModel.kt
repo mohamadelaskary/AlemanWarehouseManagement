@@ -69,6 +69,7 @@ class SubMenuViewModel @Inject constructor(
                 ||it.id == "issue-transfer-plants"&&loginManager.getPermissions().isIssueTransferOrder
                 ||it.id == "issue-direct-transfer"&&loginManager.getPermissions().isDirectTransfer
                 ||it.id == "issue-scrap"&&loginManager.getPermissions().isScrapIssue
+                ||it.id == "issue-blind"&&loginManager.getPermissions().isBlindReceive
             )
             opsList.add(it)
         }
@@ -172,6 +173,7 @@ class SubMenuViewModel @Inject constructor(
                                 "issue-spare" to data.sparePartsToMaintenance,
                                 "issue-internal" to data.internalOrder,
                                 "issue-sales" to data.finishedGoodsFeed,
+                                "issue-sales_plastic" to data.finishedGoodsPlastic,
                                 "issue-cost-center" to data.directIssueOnCostCenter,
                                 "issue-transfer-plants" to data.transferOrder
                             )
@@ -237,6 +239,7 @@ class SubMenuViewModel @Inject constructor(
                 "issue-direct-transfer" -> permissions.isDirectTransfer
                 "issue-transfer-plants" -> permissions.isIssueTransferOrder
                 "issue-scrap" -> permissions.isScrapIssue
+                "issue-blind" -> permissions.isBlindReceive
                 else -> true
             }
         }

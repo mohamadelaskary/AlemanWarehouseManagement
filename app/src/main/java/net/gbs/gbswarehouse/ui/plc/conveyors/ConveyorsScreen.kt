@@ -2,6 +2,7 @@ package net.gbs.gbswarehouse.ui.plc.conveyors
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,11 +18,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import net.gbs.gbswarehouse.BottomSheetDialog
 import net.gbs.gbswarehouse.DANGER
 import net.gbs.gbswarehouse.ErrorCard
 import net.gbs.gbswarehouse.ErrorDialog
+import net.gbs.gbswarehouse.Field
+import net.gbs.gbswarehouse.FullBtn
 import net.gbs.gbswarehouse.GRAY
 import net.gbs.gbswarehouse.GREEN
 import net.gbs.gbswarehouse.InfoCell
@@ -47,11 +57,74 @@ import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.Conveyor
 import net.gbs.gbswarehouse.domain.model.ConveyorStatus
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.StreamStatus
 import net.gbs.gbswarehouse.ui.plc.PLC_ACCENT
 import net.gbs.gbswarehouse.ui.plc.color
 import net.gbs.gbswarehouse.ui.plc.label
 import net.gbs.gbswarehouse.ui.theme.AppTheme
+
+data class ConveyorButtonVisibility(
+    val showStart: Boolean = false,
+    val showPause: Boolean = false,
+    val showResume: Boolean = false,
+    val showStop: Boolean = false,
+    val showResetFault: Boolean = false,
+    val showManualFwd: Boolean = false,
+    val showManualRev: Boolean = false,
+    val showManualStop: Boolean = false
+)
+
+fun getConveyorButtonVisibility(status: ConveyorStatus?): ConveyorButtonVisibility {
+    return when (status) {
+        ConveyorStatus.OFFLINE -> ConveyorButtonVisibility()
+        ConveyorStatus.IDLE -> ConveyorButtonVisibility(
+            showStart = true,
+            showManualFwd = true,
+            showManualRev = true
+        )
+        ConveyorStatus.RUNNING -> ConveyorButtonVisibility(
+            showPause = true,
+            showStop = true
+        )
+        ConveyorStatus.PAUSED -> ConveyorButtonVisibility(
+            showResume = true,
+            showStop = true,
+            showManualFwd = true,
+            showManualRev = true
+        )
+        ConveyorStatus.STOPPING -> ConveyorButtonVisibility(
+            showStop = true
+        )
+        ConveyorStatus.COMPLETED -> ConveyorButtonVisibility(
+            showStart = true,
+            showManualFwd = true,
+            showManualRev = true
+        )
+        ConveyorStatus.FAULT, ConveyorStatus.ERROR -> ConveyorButtonVisibility(
+            showResetFault = true
+        )
+        ConveyorStatus.MANUAL -> ConveyorButtonVisibility(
+            showStop = true,
+            showManualStop = true
+        )
+        ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.REVERSE -> ConveyorButtonVisibility(
+            showStop = true,
+            showManualStop = true,
+            showManualRev = false
+        )
+        ConveyorStatus.JOG_FORWARD -> ConveyorButtonVisibility(
+            showStop = true,
+            showManualStop = true
+        )
+        ConveyorStatus.JOG_REVERSE -> ConveyorButtonVisibility(
+            showStop = true,
+            showManualStop = true,
+            showManualRev = false
+        )
+        null -> ConveyorButtonVisibility()
+    }
+}
 
 @Composable
 fun ConveyorsScreen(
@@ -63,6 +136,32 @@ fun ConveyorsScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val streamStatus by viewModel.streamStatus.collectAsState()
     val colors = AppTheme.colors
+
+    var confirmDamagedRunId by remember { mutableStateOf<String?>(null) }
+    var confirmDamagedInitialQty by remember { mutableStateOf(0) }
+    var damageReasons by remember { mutableStateOf<List<DamageReason>>(emptyList()) }
+    var isConfirming by remember { mutableStateOf(false) }
+
+    val handledCompletedRunIds = remember { mutableSetOf<String>() }
+
+    LaunchedEffect(conveyors) {
+        for (conveyor in conveyors) {
+            val effectiveStatus = if (!conveyor.online) ConveyorStatus.OFFLINE else conveyor.status
+            val runId = conveyor.runId ?: conveyor.currentOperation?.operationId
+            val needsConfirmation = conveyor.awaitingDamageConfirmation
+            if ((effectiveStatus == ConveyorStatus.COMPLETED || needsConfirmation) && !runId.isNullOrEmpty()) {
+                if (!handledCompletedRunIds.contains(runId)) {
+                    handledCompletedRunIds.add(runId)
+                    confirmDamagedRunId = runId
+                    confirmDamagedInitialQty = conveyor.damagedQty
+                    viewModel.getDamageReasons { reasons ->
+                        damageReasons = reasons
+                    }
+                    break
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -107,17 +206,32 @@ fun ConveyorsScreen(
                     StreamStatusBar(status = streamStatus)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(conveyors) { conveyor ->
                             ConveyorStatusCard(
                                 conveyor = conveyor,
+                                onStartClick = {
+                                    navController.navigate(Screens.LoadingOrders.createRoute())
+                                },
                                 onManualStart = { viewModel.manualStart(conveyor) },
+                                onManualReverse = { viewModel.manualReverse(conveyor) },
                                 onManualStop = { viewModel.manualStop(conveyor) },
+                                onStop = { viewModel.stopConveyor(conveyor) },
+                                onPause = { viewModel.pauseConveyor(conveyor) },
+                                onResume = { viewModel.resumeConveyor(conveyor) },
+                                onReverse = { viewModel.reverseConveyor(conveyor) },
+                                onStopReverse = { viewModel.stopReverse(conveyor) },
                                 onResetFault = { viewModel.resetFault(conveyor) },
-                                onOpenOperation = { operationId ->
-                                    navController.navigate(Screens.LoadingOperation.createRoute(operationId))
+                                onIncrementDamaged = { viewModel.incrementDamaged(conveyor) },
+                                onDecrementDamaged = { viewModel.decrementDamaged(conveyor) },
+                                onConfirmDamaged = { runId ->
+                                    confirmDamagedRunId = runId
+                                    confirmDamagedInitialQty = conveyor.damagedQty
+                                    viewModel.getDamageReasons { reasons ->
+                                        damageReasons = reasons
+                                    }
                                 }
                             )
                             MarginVertical(8.dp)
@@ -126,6 +240,23 @@ fun ConveyorsScreen(
                 }
             }
         }
+    }
+
+    if (confirmDamagedRunId != null) {
+        ConfirmDamagedBagsDialog(
+            runId = confirmDamagedRunId!!,
+            initialDamagedQty = confirmDamagedInitialQty,
+            reasons = damageReasons,
+            isSaving = isConfirming,
+            onDismiss = { confirmDamagedRunId = null },
+            onConfirm = { runId, damagedQty, reason, note ->
+                isConfirming = true
+                viewModel.confirmDamagedBags(runId, damagedQty, reason, note) {
+                    isConfirming = false
+                    confirmDamagedRunId = null
+                }
+            }
+        )
     }
 
     if (errorMessage != null && conveyors.isNotEmpty()) {
@@ -169,14 +300,26 @@ private fun StreamStatusBar(status: StreamStatus) {
 @Composable
 private fun ConveyorStatusCard(
     conveyor: Conveyor,
+    onStartClick: () -> Unit,
     onManualStart: () -> Unit,
+    onManualReverse: () -> Unit,
     onManualStop: () -> Unit,
+    onStop: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onReverse: () -> Unit,
+    onStopReverse: () -> Unit = {},
     onResetFault: () -> Unit,
-    onOpenOperation: (String) -> Unit
+    onIncrementDamaged: () -> Unit,
+    onDecrementDamaged: () -> Unit,
+    onConfirmDamaged: (String) -> Unit
 ) {
     val colors = AppTheme.colors
-    val statusColor = conveyor.status.color()
+    val effectiveStatus = if (!conveyor.online) ConveyorStatus.OFFLINE else conveyor.status
+    val statusColor = effectiveStatus.color()
     val operation = conveyor.currentOperation
+    val runId = conveyor.runId ?: operation?.operationId
+    val hasOrder = !runId.isNullOrEmpty() || operation != null
     val faultMessage = listOfNotNull(conveyor.faultName, conveyor.faultText)
         .filter { it.isNotBlank() }
         .joinToString(" — ")
@@ -184,6 +327,8 @@ private fun ConveyorStatusCard(
             if (conveyor.faultCode != 0) "E${conveyor.faultCode}"
             else stringResource(R.string.conveyor_error)
         }
+
+    val visibility = getConveyorButtonVisibility(effectiveStatus)
 
     Column(
         modifier = Modifier
@@ -219,14 +364,14 @@ private fun ConveyorStatusCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = conveyor.status.label(),
+                        text = effectiveStatus.label(),
                         color = statusColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-            Pill(label = conveyor.status.label(), color = statusColor,)
+            Pill(label = effectiveStatus.label(), color = statusColor)
         }
 
         MarginVertical(10.dp)
@@ -262,7 +407,7 @@ private fun ConveyorStatusCard(
             )
         }
 
-        if (conveyor.hasFault || conveyor.status == ConveyorStatus.ERROR) {
+        if (conveyor.hasFault || effectiveStatus == ConveyorStatus.FAULT || effectiveStatus == ConveyorStatus.ERROR) {
             MarginVertical(10.dp)
             Text(
                 text = faultMessage,
@@ -270,63 +415,38 @@ private fun ConveyorStatusCard(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            MarginVertical(6.dp)
-            OutlineBtn(
-                label = stringResource(R.string.reset_fault),
+        }
+
+        if (conveyor.awaitingDamageConfirmation) {
+            MarginVertical(10.dp)
+            Text(
+                text = stringResource(R.string.damaged_bags_confirmation_required),
                 color = DANGER,
-                onClick = onResetFault
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
             )
         }
 
         MarginVertical(12.dp)
 
         if (operation != null) {
-            InfoCell(
-                label = stringResource(R.string.current_operation),
-                value = operation.operationId,
-                color = statusColor,
-                modifier = Modifier.fillMaxWidth()
-            )
-            MarginVertical(8.dp)
-            InfoCell(
-                label = stringResource(R.string.current_item),
-                value = "${operation.itemName} — ${operation.orderNumber}",
-                modifier = Modifier.fillMaxWidth()
-            )
-            MarginVertical(8.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                InfoCell(
-                    label = stringResource(R.string.loaded_quantity),
-                    value = operation.loadedQuantity.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                InfoCell(
-                    label = stringResource(R.string.remaining_quantity),
-                    value = operation.remainingQuantity.toString(),
-                    modifier = Modifier.weight(1f)
-                )
+//                InfoCell(
+//                    label = stringResource(R.string.loaded_quantity),
+//                    value = operation.loadedQuantity.toString(),
+//                    modifier = Modifier.weight(1f)
+//                )
+//                InfoCell(
+//                    label = stringResource(R.string.remaining_quantity),
+//                    value = operation.remainingQuantity.toString(),
+//                    modifier = Modifier.weight(1f)
+//                )
                 InfoCell(
                     label = stringResource(R.string.sales_order),
                     value = operation.orderNumber,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            MarginVertical(10.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                InfoCell(
-                    label = stringResource(R.string.target_quantity),
-                    value = operation.requiredQuantity.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                InfoCell(
-                    label = stringResource(R.string.sales_order_item),
-                    value = operation.salesOrderItem ?: "-",
                     modifier = Modifier.weight(1f)
                 )
                 InfoCell(
@@ -336,48 +456,315 @@ private fun ConveyorStatusCard(
                 )
             }
             MarginVertical(10.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+//                InfoCell(
+//                    label = stringResource(R.string.target_quantity),
+//                    value = operation.requiredQuantity.toString(),
+//                    modifier = Modifier.weight(1f)
+//                )
+//
+//                InfoCell(
+//                    label = stringResource(R.string.material_code),
+//                    value = operation.materialCode ?: "-",
+//                    modifier = Modifier.weight(1f)
+//                )
+                Text("${operation.loadedQuantity} / ${operation.requiredQuantity}")
+            }
+            MarginVertical(5.dp)
             LinearProgress(
                 progress = operation.progress,
                 color = statusColor
             )
             MarginVertical(12.dp)
+        }
+
+        // Additional business action: Damaged bag increment/decrement with text field when running/paused with order
+        if (hasOrder && (effectiveStatus == ConveyorStatus.RUNNING || effectiveStatus == ConveyorStatus.PAUSED)) {
+            var damagedCount by remember(conveyor.conveyorId, conveyor.damagedQty) {
+                mutableStateOf(conveyor.damagedQty)
+            }
+            val loadedQty = operation?.loadedQuantity ?: conveyor.loadedQty
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 OutlineBtn(
                     modifier = Modifier.weight(1f),
-                    label = stringResource(R.string.plc_loading_screen),
-                    color = PLC_ACCENT,
-                    onClick = { onOpenOperation(operation.operationId) }
+                    label = stringResource(R.string.remove_bag),
+                    color = DANGER,
+                    enabled = damagedCount > 0,
+                    onClick = {
+                        if (damagedCount > 0) {
+                            damagedCount--
+                            onDecrementDamaged()
+                        }
+                    }
                 )
-                if (operation.status == ConveyorStatus.RUNNING ||
-                    operation.status == ConveyorStatus.PAUSED
-                ) {
+
+                Field(
+                    label = "",
+                    hint = "0",
+                    value = damagedCount.toString(),
+                    onValueChange = { input ->
+                        val parsed = input.filter { it.isDigit() }.toIntOrNull() ?: 0
+                        damagedCount = parsed
+                    },
+                    isNumber = true,
+                    center = true,
+                    withLabel = false,
+                    modifier = Modifier.weight(1f)
+                )
+
+                OutlineBtn(
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.add_bag),
+                    color = GREEN,
+                    enabled = loadedQty > 0,
+                    onClick = {
+                        if (loadedQty > 0) {
+                            damagedCount++
+                            onIncrementDamaged()
+                        }
+                    }
+                )
+            }
+            MarginVertical(8.dp)
+        }
+
+        // Centralized 8-Button Control Matrix Implementation
+        val controlButtons = mutableListOf<@Composable (Modifier) -> Unit>()
+
+        // 1. Start Button (Enabled* in Idle, Completed - Navigates to Loading Orders)
+        if (visibility.showStart) {
+            controlButtons.add { modifier ->
+                if (conveyor.awaitingDamageConfirmation || conveyor.damagedQty > 0 || (effectiveStatus == ConveyorStatus.COMPLETED && !runId.isNullOrEmpty())) {
                     OutlineBtn(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(R.string.manual_stop),
+                        modifier = modifier,
+                        label = stringResource(R.string.confirm_damaged_bags),
                         color = DANGER,
-                        onClick = onManualStop
+                        onClick = { onConfirmDamaged(runId ?: conveyor.conveyorId) }
+                    )
+                } else {
+                    OutlineBtn(
+                        modifier = modifier,
+                        label = stringResource(R.string.start),
+                        color = PLC_ACCENT,
+                        onClick = onStartClick
                     )
                 }
             }
-        } else {
+        }
+
+        // 2. Pause Button (Enabled in Running)
+        if (visibility.showPause) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.pause),
+                    color = ORANGE,
+                    onClick = onPause
+                )
+            }
+        }
+
+        // 3. Resume Button (Enabled in Paused)
+        if (visibility.showResume) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.resume),
+                    color = GREEN,
+                    onClick = onResume
+                )
+            }
+        }
+
+        // 4. Stop Button (Enabled in Running, Paused, Stopping, Manual, ManualReverse, JogForward, JogReverse)
+        if (visibility.showStop) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.stop),
+                    color = DANGER,
+                    onClick = onStop
+                )
+            }
+        }
+
+        // 5. Reset Fault Button (Enabled in Fault)
+        if (visibility.showResetFault) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.reset_fault),
+                    color = DANGER,
+                    onClick = onResetFault
+                )
+            }
+        }
+
+        // 6. Manual Fwd Button (Enabled in Idle, Paused, Completed)
+        if (visibility.showManualFwd) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.manual_start),
+                    color = PLC_ACCENT,
+                    onClick = onManualStart
+                )
+            }
+        }
+
+        // 7. Manual Rev Button (Enabled in Idle, Paused, Completed)
+        if (visibility.showManualRev) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.reverse_start),
+                    color = ORANGE,
+                    onClick = if (effectiveStatus == ConveyorStatus.PAUSED) onReverse else onManualReverse
+                )
+            }
+        }
+
+        // 8. Manual Stop Button (Enabled in Manual, ManualReverse, JogForward, JogReverse)
+        if (visibility.showManualStop) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.manual_stop),
+                    color = DANGER,
+                    onClick = onManualStop
+                )
+            }
+        }
+
+        // Render visible control buttons in rows of 2
+        if (controlButtons.isNotEmpty()) {
+            controlButtons.chunked(2).forEachIndexed { index, rowButtons ->
+                if (index > 0) MarginVertical(5.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (rowButtons.size == 1) {
+                        rowButtons[0](Modifier.fillMaxWidth())
+                    } else {
+                        rowButtons[0](Modifier.weight(1f))
+                        rowButtons[1](Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmDamagedBagsDialog(
+    runId: String,
+    initialDamagedQty: Int = 0,
+    reasons: List<DamageReason>,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (runId: String, damagedQty: Int, reason: String, note: String) -> Unit
+) {
+    val colors = AppTheme.colors
+    var damagedQtyText by remember(initialDamagedQty) { mutableStateOf(initialDamagedQty.toString()) }
+    var selectedReason by remember { mutableStateOf<DamageReason?>(reasons.firstOrNull()) }
+    var noteText by remember { mutableStateOf("") }
+    var reasonMenuExpanded by remember { mutableStateOf(false) }
+
+    BottomSheetDialog(
+        title = stringResource(R.string.confirm_damaged_bags),
+        onClose = onDismiss
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
+            MarginVertical(12.dp)
+            Field(
+                label = stringResource(R.string.damage_quantity),
+                hint = "0",
+                value = damagedQtyText,
+                onValueChange = { damagedQtyText = it },
+                isNumber = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            MarginVertical(12.dp)
+
             Text(
-                text = stringResource(R.string.conveyor_idle),
+                text = stringResource(R.string.damage_reason),
                 color = colors.muted,
-                fontSize = 11.sp
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            MarginVertical(4.dp)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.card)
+                        .border(1.dp, colors.border2, RoundedCornerShape(12.dp))
+                        .clickable { reasonMenuExpanded = true }
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        text = selectedReason?.text
+                            ?: stringResource(R.string.select_damage_reason),
+                        color = if (selectedReason != null) colors.text else colors.muted,
+                        fontSize = 14.sp
+                    )
+                }
+                DropdownMenu(
+                    expanded = reasonMenuExpanded,
+                    onDismissRequest = { reasonMenuExpanded = false }
+                ) {
+                    reasons.forEach { reason ->
+                        DropdownMenuItem(
+                            text = { Text(text = reason.text) },
+                            onClick = {
+                                selectedReason = reason
+                                reasonMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            MarginVertical(12.dp)
+            Field(
+                label = stringResource(R.string.notes),
+                hint = stringResource(R.string.notes),
+                value = noteText,
+                onValueChange = { noteText = it },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            MarginVertical(16.dp)
+            FullBtn(
+                label = stringResource(R.string.confirm_damaged_bags),
+                color = PLC_ACCENT,
+                saving = isSaving,
+                onClick = {
+                    val qty = damagedQtyText.toIntOrNull() ?: 0
+                    val reasonCode = selectedReason?.code ?: ""
+                    onConfirm(runId, qty, reasonCode, noteText)
+                },
+                modifier = Modifier.fillMaxWidth()
             )
             MarginVertical(8.dp)
             OutlineBtn(
-                label = if (conveyor.status == ConveyorStatus.MANUAL) {
-                    stringResource(R.string.manual_stop)
-                } else {
-                    stringResource(R.string.manual_start)
-                },
-                color = if (conveyor.status == ConveyorStatus.MANUAL) DANGER else PLC_ACCENT,
-                onClick = if (conveyor.status == ConveyorStatus.MANUAL) onManualStop else onManualStart
+                label = stringResource(R.string.later),
+                color = colors.muted,
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth()
             )
+            MarginVertical(16.dp)
         }
     }
 }

@@ -17,21 +17,31 @@ val PLC_ACCENT = PURPLE
 
 @Composable
 fun ConveyorStatus.label(): String = when (this) {
+    ConveyorStatus.OFFLINE -> stringResource(R.string.plc_stream_offline)
     ConveyorStatus.IDLE -> stringResource(R.string.conveyor_idle)
     ConveyorStatus.RUNNING -> stringResource(R.string.conveyor_running)
     ConveyorStatus.PAUSED -> stringResource(R.string.conveyor_paused)
-    ConveyorStatus.ERROR -> stringResource(R.string.conveyor_error)
+    ConveyorStatus.STOPPING -> stringResource(R.string.conveyor_running)
     ConveyorStatus.COMPLETED -> stringResource(R.string.conveyor_completed)
+    ConveyorStatus.FAULT, ConveyorStatus.ERROR -> stringResource(R.string.conveyor_error)
     ConveyorStatus.MANUAL -> stringResource(R.string.conveyor_manual)
+    ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.REVERSE -> stringResource(R.string.conveyor_reverse)
+    ConveyorStatus.JOG_FORWARD -> stringResource(R.string.conveyor_manual)
+    ConveyorStatus.JOG_REVERSE -> stringResource(R.string.conveyor_reverse)
 }
 
 fun ConveyorStatus.color(): Color = when (this) {
+    ConveyorStatus.OFFLINE -> DANGER
     ConveyorStatus.IDLE -> GRAY
     ConveyorStatus.RUNNING -> GREEN
     ConveyorStatus.PAUSED -> ORANGE
-    ConveyorStatus.ERROR -> DANGER
+    ConveyorStatus.STOPPING -> ORANGE
     ConveyorStatus.COMPLETED -> SUCC
+    ConveyorStatus.FAULT, ConveyorStatus.ERROR -> DANGER
     ConveyorStatus.MANUAL -> BLUE
+    ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.REVERSE -> ORANGE
+    ConveyorStatus.JOG_FORWARD -> BLUE
+    ConveyorStatus.JOG_REVERSE -> ORANGE
 }
 
 /** Placeholder for optional backend fields so InfoCell never gets a blank value. */

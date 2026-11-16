@@ -207,6 +207,12 @@ interface ApiService {
     @GET("api/IssuingHH/GetCompanies")
     suspend fun getCompanies(): Response<MobileResponse<List<CompanyDto>>>
 
+    @GET("api/IssuingHH/GetBlindIssueTypes")
+    suspend fun getBlindIssueTypes(): Response<MobileResponse<List<BlindIssueTypeDto>>>
+
+    @POST("api/IssuingHH/CreateBlindIssue")
+    suspend fun createBlindIssue(@Body request: CreateBlindIssueRequestDto): Response<MobileResponse<Any>>
+
     // Transfer to Production
     @POST("api/IssuingHH/GetTransferToProductionReservations")
     suspend fun getTransferToProductionReservations(): Response<MobileResponse<List<SparePartsReturnReservationDto>>>
@@ -262,6 +268,15 @@ interface ApiService {
 
     @POST("api/IssuingHH/IssueFinishedGoodsFeed")
     suspend fun issueFinishedGoodsFeed(@Body dto: IssueFinishedGoodsFeedBodyDto): Response<MobileResponse<List<FinishedGoodsFeedItemDto>>>
+
+    @POST("api/IssuingHH/GetFinishedGoodsPlasticOrdersByCarNumber")
+    suspend fun getFinishedGoodsPlasticOrdersByCarNumber(): Response<MobileResponse<List<FinishedGoodsPlasticOrderDto>>>
+
+    @POST("api/IssuingHH/GetFinishedGoodsPlasticOrderLinesByCarNumber")
+    suspend fun getFinishedGoodsPlasticOrderLinesByCarNumber(@Body dto: GetFinishedGoodsPlasticOrderLinesByCarNumberRequestDto): Response<MobileResponse<FinishedGoodsPlasticOrderDto>>
+
+    @POST("api/IssuingHH/IssueFinishedGoodsPlastic")
+    suspend fun issueFinishedGoodsPlastic(@Body dto: IssueFinishedGoodsPlasticBodyDto): Response<MobileResponse<List<FinishedGoodsPlasticItemDto>>>
 
     @POST("api/IssuingHH/GetTransferOrdersByCarNumber")
     suspend fun getTransferOrdersByCarNumber(): Response<MobileResponse<List<TransferOrderDto>>>
@@ -346,6 +361,27 @@ interface ApiService {
 
     @POST("api/Conveyors/ManualStopConveyor/{conveyorId}")
     suspend fun manualStopConveyor(@Path("conveyorId") conveyorId: String): Response<MobileResponseDto>
+
+    @POST("api/Conveyors/ManualReverseConveyor/{conveyorId}")
+    suspend fun manualReverseConveyor(@Path("conveyorId") conveyorId: String): Response<MobileResponseDto>
+
+    @POST("api/Conveyors/StopReverseConveyor/{conveyorId}")
+    suspend fun stopReverseConveyor(@Path("conveyorId") conveyorId: String): Response<MobileResponseDto>
+
+    @POST("api/Conveyors/IncrementDamagedBags/{runId}")
+    suspend fun incrementDamagedBags(@Path("runId") runId: String): Response<MobileResponseDto>
+
+    @POST("api/Conveyors/DecrementDamagedBags/{runId}")
+    suspend fun decrementDamagedBags(@Path("runId") runId: String): Response<MobileResponseDto>
+
+    @GET("api/Conveyors/GetDamageReasons")
+    suspend fun getDamageReasons(): Response<MobileResponse<List<DamageReasonDto>>>
+
+    @POST("api/Conveyors/ConfirmDamagedBags/{runId}")
+    suspend fun confirmDamagedBags(
+        @Path("runId") runId: String,
+        @Body body: ConfirmDamagedBagsRequestDto
+    ): Response<MobileResponseDto>
 
     @GET("api/Conveyors/GetConveyorSettings/{conveyorId}")
     suspend fun getConveyorSettings(@Path("conveyorId") conveyorId: String): Response<MobileResponse<ConveyorSettingsDto>>

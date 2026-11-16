@@ -463,6 +463,46 @@ data class GetFinishedGoodsFeedOrderLinesByCarNumberRequestDto(
     @SerializedName("carNo") val carNo: String = ""
 )
 
+// Finished goods plastic result
+@Serializable
+data class GetFinishedGoodsPlasticOrderLinesByCarNumberRequestDto(
+    @SerializedName("carNo") val carNo: String = ""
+)
+
+@Serializable
+data class FinishedGoodsPlasticOrderDto (
+    @SerializedName("salesOrderNumber"    ) var salesOrderNumber    : String?          = null,
+    @SerializedName("customerCode"        ) var customerCode        : String?          = null,
+    @SerializedName("customerName"        ) var customerName        : String?          = null,
+    @SerializedName("orderDescription"    ) var orderDescription    : String?          = null,
+    @SerializedName("carNo"               ) var carNo               : String?          = null,
+    @SerializedName("isFactoryCar"        ) var isFactoryCar        : Boolean?         = null,
+    @SerializedName("factoryCarDescription") var factoryCarDescription : String?       = null,
+    @SerializedName("itemCount"           ) var itemCount           : Int?             = null,
+    @SerializedName("lines"               ) var lines               : ArrayList<FinishedGoodsPlasticItemDto> = arrayListOf()
+)
+
+@Serializable
+data class FinishedGoodsPlasticItemDto (
+    @SerializedName("customerCode"        ) var customerCode        : String? = null,
+    @SerializedName("customerName"        ) var customerName        : String? = null,
+    @SerializedName("orderType"           ) var orderType           : String? = null,
+    @SerializedName("orderDescription"    ) var orderDescription    : String? = null,
+    @SerializedName("shippingPointCode"   ) var shippingPointCode   : String? = null,
+    @SerializedName("salesOrder"          ) var salesOrder          : String? = null,
+    @SerializedName("itemNo"              ) var itemNo              : String? = null,
+    @SerializedName("materialCode"        ) var materialCode        : String? = null,
+    @SerializedName("materialDescription" ) var materialDescription : String? = null,
+    @SerializedName("quantity"            ) var quantity            : Double? = null,
+    @SerializedName("receivedQuantity"    ) var receivedQuantity    : Double? = null,
+    @SerializedName("remainingQuantity"   ) var remainingQuantity   : Double? = null,
+    @SerializedName("uom"                 ) var uom                 : String? = null,
+    @SerializedName("plantCode"           ) var plantCode           : String? = null,
+    @SerializedName("carNo"               ) var carNo               : String? = null,
+    @SerializedName("scaleNo"             ) var scaleNo             : String? = null,
+    @SerializedName("factoryCarDescription") var factoryCarDescription : String? = null
+)
+
 // Transfer order by car number
 @Serializable
 data class GetTransferOrderDataByCarNumberRequestDto(
@@ -986,6 +1026,7 @@ data class IssuingOpenOrderCountsDto(
     @SerializedName("internalOrder") val internalOrder: Int = 0,
     @SerializedName("directIssueOnCostCenter") val directIssueOnCostCenter: Int = 0,
     @SerializedName("finishedGoodsFeed") val finishedGoodsFeed: Int = 0,
+    @SerializedName("finishedGoodsPlastic") val finishedGoodsPlastic: Int = 0,
     @SerializedName("transferOrder") val transferOrder: Int = 0,
     @SerializedName("total") val total: Int = 0
 )

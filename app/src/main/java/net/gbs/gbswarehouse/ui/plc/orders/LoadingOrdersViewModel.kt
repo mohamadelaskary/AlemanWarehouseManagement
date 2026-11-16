@@ -50,6 +50,7 @@ class LoadingOrdersViewModel @Inject constructor(
 
     init {
         loadOrders()
+        observeLoadingOrders()
         observeProgress()
     }
 
@@ -67,6 +68,17 @@ class LoadingOrdersViewModel @Inject constructor(
                 else -> {
                     _isLoading.value = false
                     _errorMessage.value = result.errorMessageOrDefault()
+                }
+            }
+        }
+    }
+
+    private fun observeLoadingOrders() {
+        viewModelScope.launch {
+            useCases.observeLoadingOrders().collect { orders ->
+                if (orders.isNotEmpty()) {
+                    _orders.value = orders
+                    filterOrders()
                 }
             }
         }

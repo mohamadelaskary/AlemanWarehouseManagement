@@ -14,8 +14,10 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.core.network.safeApiCall
 import net.gbs.gbswarehouse.data.remote.api.ApiService
+import net.gbs.gbswarehouse.data.remote.dto.response.ConfirmDamagedBagsRequestDto
 import net.gbs.gbswarehouse.data.remote.dto.response.ConveyorStatusDto
 import net.gbs.gbswarehouse.data.remote.dto.response.StartLoadingRequestDto
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.data.remote.mapper.toDomain
 import net.gbs.gbswarehouse.data.remote.stream.ConveyorStreamClient
 import net.gbs.gbswarehouse.domain.model.Conveyor
@@ -33,9 +35,8 @@ import javax.inject.Singleton
  * Server-backed PLC data source.
  *
  * Live conveyor statuses are pushed through `api/Conveyors/Stream`
- * (SignalR / SSE, auto-detected by [ConveyorStreamClient]) while
- * `api/Conveyors/GetConveyors` provides the initial snapshot and a
- * fallback poll whenever the stream is down.
+ * while loading orders / details are pulled from `api/Conveyors/GetLoadingOrders`
+ * alongside API snapshots and fallback polling.
  */
 @Singleton
 class PlcDataSourceImpl @Inject constructor(
@@ -57,8 +58,15 @@ class PlcDataSourceImpl @Inject constructor(
     private val _streamStatus = MutableStateFlow(StreamStatus.OFFLINE)
     override val streamStatus: StateFlow<StreamStatus> = _streamStatus.asStateFlow()
 
+    private val _loadingOrders = MutableStateFlow<List<LoadingOrder>>(emptyList())
+    override val loadingOrders: StateFlow<List<LoadingOrder>> = _loadingOrders.asStateFlow()
+
+    private val _ordersStreamStatus = MutableStateFlow(StreamStatus.OFFLINE)
+    override val ordersStreamStatus: StateFlow<StreamStatus> = _ordersStreamStatus.asStateFlow()
+
     init {
         refreshConveyors()
+        refreshOrders()
         observeStream()
         observeStreamStatus()
         startFallbackPolling()
@@ -99,6 +107,12 @@ class PlcDataSourceImpl @Inject constructor(
     private fun refreshConveyors() {
         scope.launch {
             getConveyors()
+        }
+    }
+
+    private fun refreshOrders() {
+        scope.launch {
+            getOrders()
         }
     }
 
@@ -151,6 +165,19 @@ class PlcDataSourceImpl @Inject constructor(
             is NetworkResult.Loading -> NetworkResult.Loading
             is NetworkResult.UnknownError -> NetworkResult.UnknownError(result.message)
         }
+    }
+
+    override suspend fun getOrders(): NetworkResult<List<LoadingOrder>> {
+        _ordersStreamStatus.value = StreamStatus.CONNECTING
+        val result = safeApiCall { api.getLoadingOrders() }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+        if (result is NetworkResult.Success) {
+            _loadingOrders.value = result.data
+            _ordersStreamStatus.value = StreamStatus.LIVE
+        } else {
+            _ordersStreamStatus.value = StreamStatus.OFFLINE
+        }
+        return result
     }
 
     private fun findConveyorIdForOperation(operationId: String): String {
@@ -240,10 +267,10 @@ class PlcDataSourceImpl @Inject constructor(
     }
 
     override suspend fun manualStart(conveyorId: Int): NetworkResult<Conveyor> {
-        val cId = "C$conveyorId"
-        val result = safeApiCall { api.manualStartConveyor(cId) }
+        val result = safeApiCall { api.manualStartConveyor("C$conveyorId") }
         refreshConveyors()
-        val conv = _conveyors.value.firstOrNull { it.id == conveyorId } ?: Conveyor(conveyorId = cId, id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.MANUAL)
+        val conv = _conveyors.value.firstOrNull { it.id == conveyorId }
+            ?: Conveyor(id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.MANUAL)
         return when (result) {
             is NetworkResult.Success -> NetworkResult.Success(conv.copy(status = ConveyorStatus.MANUAL))
             is NetworkResult.BusinessError -> NetworkResult.BusinessError(result.message)
@@ -255,10 +282,10 @@ class PlcDataSourceImpl @Inject constructor(
     }
 
     override suspend fun manualStop(conveyorId: Int): NetworkResult<Conveyor> {
-        val cId = "C$conveyorId"
-        val result = safeApiCall { api.manualStopConveyor(cId) }
+        val result = safeApiCall { api.manualStopConveyor("C$conveyorId") }
         refreshConveyors()
-        val conv = _conveyors.value.firstOrNull { it.id == conveyorId } ?: Conveyor(conveyorId = cId, id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.IDLE)
+        val conv = _conveyors.value.firstOrNull { it.id == conveyorId }
+            ?: Conveyor(id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.IDLE)
         return when (result) {
             is NetworkResult.Success -> NetworkResult.Success(conv.copy(status = ConveyorStatus.IDLE))
             is NetworkResult.BusinessError -> NetworkResult.BusinessError(result.message)
@@ -268,6 +295,79 @@ class PlcDataSourceImpl @Inject constructor(
             is NetworkResult.UnknownError -> NetworkResult.UnknownError(result.message)
         }
     }
+
+    override suspend fun stopConveyor(conveyorId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.stopConveyor(conveyorId) }
+        refreshConveyors()
+        return result.map { }
+    }
+
+    override suspend fun manualReverse(conveyorId: Int): NetworkResult<Conveyor> {
+        val result = safeApiCall { api.manualReverseConveyor("C$conveyorId") }
+        refreshConveyors()
+        val conv = _conveyors.value.firstOrNull { it.id == conveyorId }
+            ?: Conveyor(id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.MANUAL_REVERSE)
+        return when (result) {
+            is NetworkResult.Success -> NetworkResult.Success(conv.copy(status = ConveyorStatus.MANUAL_REVERSE))
+            is NetworkResult.BusinessError -> NetworkResult.BusinessError(result.message)
+            is NetworkResult.HttpError -> NetworkResult.HttpError(result.code, result.message)
+            is NetworkResult.NetworkError -> NetworkResult.NetworkError(result.message)
+            is NetworkResult.Loading -> NetworkResult.Loading
+            is NetworkResult.UnknownError -> NetworkResult.UnknownError(result.message)
+        }
+    }
+
+    override suspend fun reverse(conveyorId: Int): NetworkResult<Conveyor> {
+        refreshConveyors()
+        val conv = _conveyors.value.firstOrNull { it.id == conveyorId }
+            ?: Conveyor(id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.REVERSE)
+        return NetworkResult.Success(conv.copy(status = ConveyorStatus.REVERSE))
+    }
+
+    override suspend fun stopReverse(conveyorId: Int): NetworkResult<Conveyor> {
+        val result = safeApiCall { api.stopReverseConveyor("C$conveyorId") }
+        refreshConveyors()
+        val conv = _conveyors.value.firstOrNull { it.id == conveyorId }
+            ?: Conveyor(id = conveyorId, name = "Conveyor $conveyorId", status = ConveyorStatus.IDLE)
+        return when (result) {
+            is NetworkResult.Success -> NetworkResult.Success(conv.copy(status = ConveyorStatus.IDLE))
+            is NetworkResult.BusinessError -> NetworkResult.BusinessError(result.message)
+            is NetworkResult.HttpError -> NetworkResult.HttpError(result.code, result.message)
+            is NetworkResult.NetworkError -> NetworkResult.NetworkError(result.message)
+            is NetworkResult.Loading -> NetworkResult.Loading
+            is NetworkResult.UnknownError -> NetworkResult.UnknownError(result.message)
+        }
+    }
+
+    override suspend fun pauseConveyor(conveyorId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.pauseConveyor(conveyorId) }
+        refreshConveyors()
+        return result.map { }
+    }
+
+    override suspend fun resumeConveyor(conveyorId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.resumeConveyor(conveyorId) }
+        refreshConveyors()
+        return result.map { }
+    }
+
+    override suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.incrementDamagedBags(runId) }
+        refreshConveyors()
+        return result.map { }
+    }
+
+    override suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.decrementDamagedBags(runId) }
+        refreshConveyors()
+        return result.map { }
+    }
+
+    override suspend fun getDamageReasons(): NetworkResult<List<DamageReason>> =
+        safeApiCall { api.getDamageReasons() }.map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+
+    override suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit> =
+        safeApiCall { api.confirmDamagedBags(runId, ConfirmDamagedBagsRequestDto(damagedQty, reason, note)) }.map { }
 
     override suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation> {
         refreshConveyors()

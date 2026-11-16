@@ -353,13 +353,15 @@ fun LoginField(
 
         // inline error
         AnimatedVisibility(visible = error != null) {
-            Row(
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-                verticalAlignment     = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = colors.danger, modifier = Modifier.size(12.dp))
-                Text(error!!.text, color = colors.danger, fontSize = 10.sp)
+            error?.let { err ->
+                Row(
+                    modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+                    verticalAlignment     = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = colors.danger, modifier = Modifier.size(12.dp))
+                    Text(err.text, color = colors.danger, fontSize = 10.sp)
+                }
             }
         }
     }

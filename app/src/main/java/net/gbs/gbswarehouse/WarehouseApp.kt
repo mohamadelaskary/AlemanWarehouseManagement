@@ -54,6 +54,7 @@ import net.gbs.gbswarehouse.ui.issue.issuing_transfer_plants.details_screen.Issu
 import net.gbs.gbswarehouse.ui.issue.issuing_transfer_plants.orders_list.IssuingTransferPlantsScreen
 import net.gbs.gbswarehouse.ui.issue.issuing_to_vendor.details_screen.IssueToVendorDetailsScreen
 import net.gbs.gbswarehouse.ui.issue.issuing_to_vendor.orders_list.IssuingToVendorScreen
+import net.gbs.gbswarehouse.ui.issue.issue_without_order.IssueWithoutOrderScreen
 import net.gbs.gbswarehouse.ui.login.LoginScreen
 import net.gbs.gbswarehouse.ui.splash.SplashScreen
 import net.gbs.gbswarehouse.ui.update.UpdateScreen
@@ -629,7 +630,7 @@ fun WarehouseApp () {
             composable(Screens.IssuingSalesOrdersDetailsPlasticScreen.route) {
                 IssueSalesOrdersDetailsPlasticScreen(
                     navController = navController,
-                    orderId = it.arguments?.getString("orderId")!!
+                    carNo = it.arguments?.getString("orderId")!!
                 )
             }
             composable(Screens.IssuingPackagingMaterialsToProductionLineScreen.route) {
@@ -672,6 +673,11 @@ fun WarehouseApp () {
             }
             composable(Screens.IssueScrapScreen.route) {
                 IssueScrapScreen(
+                    navController = navController,
+                )
+            }
+            composable(Screens.IssueWithoutOrder.route) {
+                IssueWithoutOrderScreen(
                     navController = navController,
                 )
             }

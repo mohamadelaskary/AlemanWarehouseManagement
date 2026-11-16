@@ -7,6 +7,7 @@ import net.gbs.gbswarehouse.data.remote.dto.response.LoadingRunDto
 import net.gbs.gbswarehouse.domain.model.BagType
 import net.gbs.gbswarehouse.domain.model.Conveyor
 import net.gbs.gbswarehouse.domain.model.ConveyorSettings
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.LoadingEvent
 import net.gbs.gbswarehouse.domain.model.LoadingOperation
 import net.gbs.gbswarehouse.domain.model.LoadingOrder
@@ -29,6 +30,9 @@ interface LoadingRepository {
     /** Connection state of the live conveyor stream. */
     val streamStatus: StateFlow<StreamStatus>
 
+    val loadingOrders: StateFlow<List<LoadingOrder>>
+    val ordersStreamStatus: StateFlow<StreamStatus>
+
     /** Fetches the real order list and caches it for [getOrderDetails]. */
     suspend fun getOrders(): NetworkResult<List<LoadingOrder>>
 
@@ -41,6 +45,16 @@ interface LoadingRepository {
     suspend fun resumeLoading(operationId: String): NetworkResult<LoadingOperation>
     suspend fun manualStart(conveyorId: Int): NetworkResult<Conveyor>
     suspend fun manualStop(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun stopConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun manualReverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun reverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun stopReverse(conveyorId: Int): NetworkResult<Conveyor>
+    suspend fun pauseConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun resumeConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit>
+    suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit>
+    suspend fun getDamageReasons(): NetworkResult<List<DamageReason>>
+    suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit>
     suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation>
     suspend fun reportFailure(operationId: String, reason: String): NetworkResult<LoadingOperation>
 

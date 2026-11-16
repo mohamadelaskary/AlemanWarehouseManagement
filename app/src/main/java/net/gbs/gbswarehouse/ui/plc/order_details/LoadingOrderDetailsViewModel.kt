@@ -58,6 +58,15 @@ class LoadingOrderDetailsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            useCases.observeLoadingOrders().collect { orders ->
+                val orderId = _order.value?.id ?: return@collect
+                val updated = orders.firstOrNull { it.id == orderId }
+                if (updated != null) {
+                    _order.value = useCases.getCachedLoadingOrders()?.firstOrNull { it.id == orderId } ?: updated
+                }
+            }
+        }
+        viewModelScope.launch {
             // Keep the shown quantities in sync with the simulated PLC progress.
             // Uses the cached order list, so this never hits the network per bag.
             useCases.observeLoadingOperations().drop(1).collect {

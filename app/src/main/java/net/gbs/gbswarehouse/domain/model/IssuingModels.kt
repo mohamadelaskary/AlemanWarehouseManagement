@@ -160,6 +160,7 @@ data class IssuingOpenOrderCounts(
     val internalOrder: Int = 0,
     val directIssueOnCostCenter: Int = 0,
     val finishedGoodsFeed: Int = 0,
+    val finishedGoodsPlastic: Int = 0,
     val transferOrder: Int = 0,
     val total: Int = 0
 )
@@ -180,4 +181,12 @@ data class MaterialBinLocation(
     val isBatchManaged: Boolean?,
     val availableQty: Double?
 )
+
+data class BlindIssueType(
+    val movementType: String,
+    val issueType: String,
+    val name: String
+) {
+    fun spinnerLabel() = "$name ($movementType)"
+}
 

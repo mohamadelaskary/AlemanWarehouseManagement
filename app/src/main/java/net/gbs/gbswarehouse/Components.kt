@@ -508,17 +508,18 @@ fun OrderNumberSearchBox(value: String, onValueChange: (String) -> Unit,onSearch
 
 // ── OutlineButton (Btn1) ──────────────────────────────────────────────────────
 @Composable
-fun OutlineBtn(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun OutlineBtn(label: String, color: Color, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     var hovered by remember { mutableStateOf(false) }
+    val effectiveColor = if (enabled) color else GRAY
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (hovered) color.copy(0.22f) else color.copy(0.12f))
-            .border(1.dp, color.copy(0.28f), RoundedCornerShape(10.dp))
-            .clickable { onClick() }
+            .background(if (enabled && hovered) effectiveColor.copy(0.22f) else effectiveColor.copy(0.12f))
+            .border(1.dp, effectiveColor.copy(0.28f), RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        Text(label, color = effectiveColor, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             maxLines = 1)
     }
 }

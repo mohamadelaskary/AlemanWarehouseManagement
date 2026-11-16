@@ -506,5 +506,8 @@ sealed class Screens(val route: String) {
     object UpdateScreen : Screens("update") {
         fun createRoute() = "update"
     }
+    object IssueWithoutOrder : Screens("issue_without_order") {
+        fun createRoute() = "issue_without_order"
+    }
 
 }

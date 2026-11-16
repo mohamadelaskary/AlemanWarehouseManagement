@@ -8,6 +8,7 @@ data class ConveyorStatusDto(
     val motorRunning: Boolean = false,
     val loadedQty: Int = 0,
     val targetQty: Int = 0,
+    val damagedQty: Int = 0,
     val faultCode: Int = 0,
     val faultName: String? = null,
     val faultText: String? = null,
@@ -16,7 +17,8 @@ data class ConveyorStatusDto(
     val runId: String? = null,
     val salesOrder: String? = null,
     val salesOrderItem: String? = null,
-    val materialCode: String? = null
+    val materialCode: String? = null,
+    val awaitingDamageConfirmation: Boolean = false
 )
 
 data class StartLoadingRequestDto(
@@ -36,6 +38,7 @@ data class LoadingRunDto(
     val salesOrder: String? = null,
     val salesOrderItem: String? = null,
     val materialCode: String? = null,
+    val awaitingDamageConfirmation: Boolean = false,
     val targetQty: Int = 0,
     val loadedQty: Int = 0,
     val status: String = "",
@@ -56,4 +59,15 @@ data class BagTypeDto(
     val lengthToleranceUpMm: Int? = null,
     val lengthToleranceDownMm: Int? = null,
     val weightKg: Double? = null
+)
+
+data class DamageReasonDto(
+    val code: String = "",
+    val text: String = ""
+)
+
+data class ConfirmDamagedBagsRequestDto(
+    val damagedQty: Int,
+    val reason: String,
+    val note: String
 )

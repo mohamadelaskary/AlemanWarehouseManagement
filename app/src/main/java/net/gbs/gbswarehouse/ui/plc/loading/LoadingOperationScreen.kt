@@ -179,7 +179,7 @@ private fun LoadingOperationContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp)
+        contentPadding = PaddingValues(12.dp)
     ) {
         if (allLoaded) {
             item {
@@ -494,7 +494,7 @@ private fun LoadingControls(
                 )
             }
 
-            ConveyorStatus.ERROR -> {
+            ConveyorStatus.ERROR, ConveyorStatus.FAULT -> {
                 Text(
                     text = stringResource(R.string.operation_failed) +
                             (operation.failureReason?.let { " — $it" } ?: ""),
@@ -513,6 +513,20 @@ private fun LoadingControls(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+            }
+
+            ConveyorStatus.REVERSE, ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.JOG_FORWARD, ConveyorStatus.JOG_REVERSE -> {
+                FullBtn(
+                    label = stringResource(R.string.stop),
+                    color = DANGER,
+                    onClick = onManualStop,
+                    saving = isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            ConveyorStatus.OFFLINE, ConveyorStatus.STOPPING -> {
+                OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
             }
         }
     }

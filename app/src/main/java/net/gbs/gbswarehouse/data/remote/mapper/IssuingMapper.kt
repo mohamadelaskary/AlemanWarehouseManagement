@@ -215,6 +215,38 @@ fun FinishedGoodsFeedItemDto.toDomain() = FinishedGoodsFeedItem(
     factoryCarDescription = factoryCarDescription
 )
 
+fun FinishedGoodsPlasticOrderDto.toDomain() = FinishedGoodsPlasticOrder(
+    salesOrderNumber = salesOrderNumber,
+    customerCode = customerCode,
+    customerName = customerName,
+    orderDescription = orderDescription,
+    carNo = carNo,
+    isFactoryCar = isFactoryCar ?: false,
+    factoryCarDescription = factoryCarDescription,
+    itemCount = itemCount,
+    lines = lines.map { it.toDomain() }
+)
+
+fun FinishedGoodsPlasticItemDto.toDomain() = FinishedGoodsPlasticItem(
+    customerCode = customerCode,
+    customerName = customerName,
+    orderType = orderType,
+    orderDescription = orderDescription,
+    shippingPointCode = shippingPointCode,
+    salesOrder = salesOrder,
+    itemNo = itemNo,
+    materialCode = materialCode,
+    materialDescription = materialDescription,
+    quantity = quantity,
+    receivedQuantity = receivedQuantity,
+    remainingQuantity = remainingQuantity,
+    uom = uom,
+    plantCode = plantCode,
+    carNo = carNo,
+    scaleNo = scaleNo,
+    factoryCarDescription = factoryCarDescription
+)
+
 fun IssueFinishedGoodsFeedResultDto.toDomain() = IssueFinishedGoodsFeedResult(
     goodsReceiptId = goodsReceiptId,
     receiptNo = receiptNo,
@@ -323,6 +355,7 @@ fun IssuingOpenOrderCountsDto.toDomain() = IssuingOpenOrderCounts(
     internalOrder = internalOrder,
     directIssueOnCostCenter = directIssueOnCostCenter,
     finishedGoodsFeed = finishedGoodsFeed,
+    finishedGoodsPlastic = finishedGoodsPlastic,
     transferOrder = transferOrder,
     total = total
 )
@@ -342,5 +375,11 @@ fun MaterialBinLocationDto.toDomain() = MaterialBinLocation(
     valuationType = valuationType,
     isBatchManaged = isBatchManaged,
     availableQty = availableQty
+)
+
+fun BlindIssueTypeDto.toDomain() = BlindIssueType(
+    movementType = movementType.orEmpty(),
+    issueType = issueType.orEmpty(),
+    name = name.orEmpty()
 )
 

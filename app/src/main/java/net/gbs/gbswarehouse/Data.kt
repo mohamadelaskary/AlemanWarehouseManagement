@@ -411,6 +411,7 @@ val ISSUE_OPS = listOf(
     Operation("issue-transfer-plants", enName = "Warehouse transfers between plants ( Outcoming )", "تحويلات مخزنية بين الفروع (صادر)",enShortName = "Transfers", arShortName = "تحويلات" , refType = "TRANSFER"),
 //    Operation("issue-sub", enName = "For vendors (subcontracting)",     "للمورد (تصنيع لدى الغير)",         "PO"),
     Operation("issue-scrap",   enName = "Scrap", "هالك أو إعدام أو خردة",  enShortName = "Scrap", arShortName = "هالك"  , refType =         "SCRAP"),
+    Operation("issue-blind", enName = "Issuing without order", "صرف بدون أمر", enShortName = "No order", arShortName = "صرف بدون أمر", refType = null, blind = true),
 )
 
 val PUT_AWAY_OPS = listOf(

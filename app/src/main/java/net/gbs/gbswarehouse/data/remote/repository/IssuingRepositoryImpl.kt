@@ -166,6 +166,16 @@ class IssuingRepositoryImpl @Inject constructor(
             .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
     }
 
+    override suspend fun getBlindIssueTypes(): NetworkResult<List<BlindIssueType>> {
+        return safeApiCall { api.getBlindIssueTypes() }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+    }
+
+    override suspend fun createBlindIssue(request: CreateBlindIssueRequestDto): NetworkResult<String> {
+        return safeApiCall { api.createBlindIssue(request) }
+            .map { response -> response.responseStatus.statusMessage }
+    }
+
     override suspend fun getCostCenters(companyCode: String): NetworkResult<List<CostCenter>> {
         return safeApiCall { api.getCostCenters(companyCode) }
             .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
@@ -200,6 +210,21 @@ class IssuingRepositoryImpl @Inject constructor(
 
     override suspend fun issueFinishedGoodsFeed(request: IssueFinishedGoodsFeedBodyDto): NetworkResult<List<FinishedGoodsFeedItem>> {
         return safeApiCall { api.issueFinishedGoodsFeed(request) }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+    }
+
+    override suspend fun getFinishedGoodsPlasticOrdersByCarNumber(): NetworkResult<List<FinishedGoodsPlasticOrder>> {
+        return safeApiCall { api.getFinishedGoodsPlasticOrdersByCarNumber() }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+    }
+
+    override suspend fun getFinishedGoodsPlasticOrderLinesByCarNumber(carNo: String): NetworkResult<FinishedGoodsPlasticOrder> {
+        return safeApiCall { api.getFinishedGoodsPlasticOrderLinesByCarNumber(GetFinishedGoodsPlasticOrderLinesByCarNumberRequestDto(carNo)) }
+            .map { response -> response.data!!.toDomain() }
+    }
+
+    override suspend fun issueFinishedGoodsPlastic(request: IssueFinishedGoodsPlasticBodyDto): NetworkResult<List<FinishedGoodsPlasticItem>> {
+        return safeApiCall { api.issueFinishedGoodsPlastic(request) }
             .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
     }
 

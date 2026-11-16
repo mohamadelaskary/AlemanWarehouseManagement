@@ -6,8 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import net.gbs.gbswarehouse.domain.repository.IssuingRepository
 import net.gbs.gbswarehouse.domain.usecase.issuing.ConfirmDirectTransferPutAwayUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.CreateBlindIssueUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.DirectIssueOnCostCenterUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.DirectTransferUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.GetBlindIssueTypesUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetDirectIssueOnCostCenterReservationLinesUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetDirectIssueOnCostCenterReservationsUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetDirectTransferPutAwayDocumentsUseCase
@@ -79,7 +81,9 @@ object UseCasesModule {
             issueTransferOrderUseCase = IssueTransferOrderUseCase(repository),
             getDirectTransferPutAwayDocumentsUseCase = GetDirectTransferPutAwayDocumentsUseCase(repository),
             getDirectTransferPutAwayLinesUseCase = GetDirectTransferPutAwayLinesUseCase(repository),
-            confirmDirectTransferPutAwayUseCase = ConfirmDirectTransferPutAwayUseCase(repository)
+            confirmDirectTransferPutAwayUseCase = ConfirmDirectTransferPutAwayUseCase(repository),
+            getBlindIssueTypesUseCase = GetBlindIssueTypesUseCase(repository),
+            createBlindIssueUseCase = CreateBlindIssueUseCase(repository)
         )
     }
 }

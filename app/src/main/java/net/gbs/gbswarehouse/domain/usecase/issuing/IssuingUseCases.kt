@@ -24,5 +24,7 @@ data class IssuingUseCases(
     val issueTransferOrderUseCase: IssueTransferOrderUseCase,
     val getDirectTransferPutAwayDocumentsUseCase: GetDirectTransferPutAwayDocumentsUseCase,
     val getDirectTransferPutAwayLinesUseCase: GetDirectTransferPutAwayLinesUseCase,
-    val confirmDirectTransferPutAwayUseCase: ConfirmDirectTransferPutAwayUseCase
+    val confirmDirectTransferPutAwayUseCase: ConfirmDirectTransferPutAwayUseCase,
+    val getBlindIssueTypesUseCase: GetBlindIssueTypesUseCase,
+    val createBlindIssueUseCase: CreateBlindIssueUseCase
 )

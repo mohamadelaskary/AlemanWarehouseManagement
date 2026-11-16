@@ -1,13 +1,25 @@
 package net.gbs.gbswarehouse.domain.model
 
 enum class ConveyorStatus {
+    OFFLINE,
     IDLE,
     RUNNING,
     PAUSED,
-    ERROR,
+    STOPPING,
     COMPLETED,
-    MANUAL
+    FAULT,
+    ERROR,
+    MANUAL,
+    MANUAL_REVERSE,
+    REVERSE,
+    JOG_FORWARD,
+    JOG_REVERSE
 }
+
+data class DamageReason(
+    val code: String,
+    val text: String
+)
 
 /** Connection state of the live conveyor stream (SignalR / SSE). */
 enum class StreamStatus {
@@ -68,7 +80,9 @@ data class Conveyor(
     val salesOrderItem: String? = null,
     val materialCode: String? = null,
     val loadedQty: Int = 0,
-    val targetQty: Int = 0
+    val targetQty: Int = 0,
+    val damagedQty: Int = 0,
+    val awaitingDamageConfirmation: Boolean = false
 ) {
     val isAvailable: Boolean
         get() = online && (status == ConveyorStatus.IDLE || status == ConveyorStatus.COMPLETED)

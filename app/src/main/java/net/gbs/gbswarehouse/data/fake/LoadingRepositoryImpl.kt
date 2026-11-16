@@ -1,6 +1,5 @@
 package net.gbs.gbswarehouse.data.fake
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.core.network.safeApiCall
 import net.gbs.gbswarehouse.data.remote.api.ApiService
@@ -10,6 +9,7 @@ import net.gbs.gbswarehouse.data.remote.mapper.toDto
 import net.gbs.gbswarehouse.domain.model.BagType
 import net.gbs.gbswarehouse.domain.model.Conveyor
 import net.gbs.gbswarehouse.domain.model.ConveyorSettings
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.LoadingOperation
 import net.gbs.gbswarehouse.domain.model.LoadingOrder
 import net.gbs.gbswarehouse.domain.model.OrderItem
@@ -20,7 +20,7 @@ import javax.inject.Singleton
 
 /**
  * Orders come from `api/Conveyors/GetLoadingOrders`.
- * Conveyor and operation state is fetched directly from backend API endpoints (`api/Conveyors/GetConveyors`).
+ * Conveyor and operation state is streamed from `api/Conveyors/Stream`.
  */
 @Singleton
 class LoadingRepositoryImpl @Inject constructor(
@@ -32,33 +32,35 @@ class LoadingRepositoryImpl @Inject constructor(
     override val operations = plcDataSource.operations
     override val events = plcDataSource.events
     override val streamStatus = plcDataSource.streamStatus
+    override val loadingOrders = plcDataSource.loadingOrders
+    override val ordersStreamStatus = plcDataSource.ordersStreamStatus
 
-    private val orderCache = MutableStateFlow<List<LoadingOrder>>(emptyList())
-
-    override suspend fun getOrders(): NetworkResult<List<LoadingOrder>> {
-        val result = safeApiCall { api.getLoadingOrders() }
-            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
-        if (result is NetworkResult.Success) {
-            orderCache.value = result.data
-        }
-        return result
-    }
+    override suspend fun getOrders(): NetworkResult<List<LoadingOrder>> =
+        plcDataSource.getOrders()
 
     override fun getCachedOrders(): List<LoadingOrder>? {
-        val cached = orderCache.value
+        val cached = loadingOrders.value
         return if (cached.isEmpty()) null else cached.map(::withLiveProgress)
     }
 
     override suspend fun getOrderDetails(orderId: Int): NetworkResult<LoadingOrder> {
-        var cached = orderCache.value.firstOrNull { it.id == orderId }
-        if (cached == null) {
-            val refreshed = getOrders()
-            if (refreshed is NetworkResult.Success) {
-                cached = refreshed.data.firstOrNull { it.id == orderId }
-            }
+        val refreshed = getOrders()
+        if (refreshed is NetworkResult.Success) {
+            val order = refreshed.data.firstOrNull { it.id == orderId }
+                ?: loadingOrders.value.firstOrNull { it.id == orderId }
+            return order?.let { NetworkResult.Success(withLiveProgress(it)) }
+                ?: NetworkResult.BusinessError("Loading order not found")
         }
-        return cached?.let { NetworkResult.Success(withLiveProgress(it)) }
-            ?: NetworkResult.BusinessError("Loading order not found")
+        val cached = loadingOrders.value.firstOrNull { it.id == orderId }
+        if (cached != null) return NetworkResult.Success(withLiveProgress(cached))
+        return when (refreshed) {
+            is NetworkResult.Success -> NetworkResult.BusinessError("Loading order not found")
+            is NetworkResult.BusinessError -> NetworkResult.BusinessError(refreshed.message)
+            is NetworkResult.HttpError -> NetworkResult.HttpError(refreshed.code, refreshed.message)
+            is NetworkResult.NetworkError -> NetworkResult.NetworkError(refreshed.message)
+            is NetworkResult.UnknownError -> NetworkResult.UnknownError(refreshed.message)
+            is NetworkResult.Loading -> NetworkResult.Loading
+        }
     }
 
     private fun withLiveProgress(order: LoadingOrder): LoadingOrder = order.copy(
@@ -107,6 +109,36 @@ class LoadingRepositoryImpl @Inject constructor(
 
     override suspend fun manualStop(conveyorId: Int): NetworkResult<Conveyor> =
         plcDataSource.manualStop(conveyorId)
+
+    override suspend fun stopConveyor(conveyorId: String): NetworkResult<Unit> =
+        plcDataSource.stopConveyor(conveyorId)
+
+    override suspend fun manualReverse(conveyorId: Int): NetworkResult<Conveyor> =
+        plcDataSource.manualReverse(conveyorId)
+
+    override suspend fun reverse(conveyorId: Int): NetworkResult<Conveyor> =
+        plcDataSource.reverse(conveyorId)
+
+    override suspend fun stopReverse(conveyorId: Int): NetworkResult<Conveyor> =
+        plcDataSource.stopReverse(conveyorId)
+
+    override suspend fun pauseConveyor(conveyorId: String): NetworkResult<Unit> =
+        plcDataSource.pauseConveyor(conveyorId)
+
+    override suspend fun resumeConveyor(conveyorId: String): NetworkResult<Unit> =
+        plcDataSource.resumeConveyor(conveyorId)
+
+    override suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit> =
+        plcDataSource.incrementDamagedBags(runId)
+
+    override suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit> =
+        plcDataSource.decrementDamagedBags(runId)
+
+    override suspend fun getDamageReasons(): NetworkResult<List<DamageReason>> =
+        plcDataSource.getDamageReasons()
+
+    override suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit> =
+        plcDataSource.confirmDamagedBags(runId, damagedQty, reason, note)
 
     override suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation> =
         plcDataSource.addOnePack(operationId)

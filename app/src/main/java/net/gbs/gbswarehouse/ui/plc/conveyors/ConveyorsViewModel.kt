@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.Conveyor
+import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.StreamStatus
 import net.gbs.gbswarehouse.domain.usecase.loading.LoadingUseCases
@@ -79,9 +80,69 @@ class ConveyorsViewModel @Inject constructor(
         }
     }
 
+    fun manualReverse(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.manualReverseConveyor(conveyor.id)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
     fun manualStop(conveyor: Conveyor) {
         viewModelScope.launch {
             when (val result = useCases.manualStopConveyor(conveyor.id)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun stopConveyor(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.stopConveyor(conveyor.conveyorId)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun pauseConveyor(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.pauseConveyor(conveyor.conveyorId)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun resumeConveyor(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.resumeConveyor(conveyor.conveyorId)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun reverseConveyor(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.reverseConveyor(conveyor.id)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun stopReverse(conveyor: Conveyor) {
+        viewModelScope.launch {
+            when (val result = useCases.stopReverseConveyor(conveyor.id)) {
                 is NetworkResult.Success -> _errorMessage.value = null
                 is NetworkResult.Loading -> Unit
                 else -> _errorMessage.value = result.errorMessageOrDefault()
@@ -93,6 +154,51 @@ class ConveyorsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = useCases.resetConveyorFault(conveyor.conveyorId)) {
                 is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun incrementDamaged(conveyor: Conveyor) {
+        val runId = conveyor.runId ?: conveyor.currentOperation?.operationId ?: return
+        viewModelScope.launch {
+            when (val result = useCases.incrementDamagedBags(runId)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun decrementDamaged(conveyor: Conveyor) {
+        val runId = conveyor.runId ?: conveyor.currentOperation?.operationId ?: return
+        viewModelScope.launch {
+            when (val result = useCases.decrementDamagedBags(runId)) {
+                is NetworkResult.Success -> _errorMessage.value = null
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun getDamageReasons(onResult: (List<DamageReason>) -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.getDamageReasons()) {
+                is NetworkResult.Success -> onResult(result.data)
+                is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.confirmDamagedBags(runId, damagedQty, reason, note)) {
+                is NetworkResult.Success -> {
+                    _errorMessage.value = null
+                    onSuccess()
+                }
                 is NetworkResult.Loading -> Unit
                 else -> _errorMessage.value = result.errorMessageOrDefault()
             }
