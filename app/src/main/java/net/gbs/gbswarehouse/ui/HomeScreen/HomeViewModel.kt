@@ -52,6 +52,7 @@ class HomeViewModel @Inject constructor(
                     permissions.isIssueFinishedGoodsFeed ||
                     permissions.isIssueTransferOrder
             "audit" -> permissions.isPhysicalCountView || permissions.isPhysicalCountSubmit
+            "plc" -> permissions.isConveyorLoadingView
             else -> true
         }
     }

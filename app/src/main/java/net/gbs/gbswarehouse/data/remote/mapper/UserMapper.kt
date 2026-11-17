@@ -46,16 +46,21 @@ fun PermissionsDto.toPermissions(): Permissions {
         isIssueTransferOrder = isIssueTransferOrder ?: false,
         isPhysicalCountView = isPhysicalCountView ?: false,
         isPhysicalCountSubmit = isPhysicalCountSubmit ?: false,
+        isConveyorLoadingView = isConveyorLoadingView ?: false,
+        isConveyorLoadingStart = isConveyorLoadingStart ?: false,
+        isConveyorLoadingPause = isConveyorLoadingPause ?: false,
+        isConveyorLoadingResume = isConveyorLoadingResume ?: false,
+        isConveyorLoadingStop = isConveyorLoadingStop ?: false,
+        isConveyorLoadingManualControl = isConveyorLoadingManualControl ?: false,
+        isConveyorLoadingResetFault = isConveyorLoadingResetFault ?: false,
+        isConveyorLoadingUpdateSettings = isConveyorLoadingUpdateSettings ?: false,
+        isConveyorLoadingDamagedBags = isConveyorLoadingDamagedBags ?: false,
+        isConveyorLoadingConfirmDamagedBags = isConveyorLoadingConfirmDamagedBags ?: false,
         erpMode = erpMode ?: "",
         requiresErpCredentials = requiresErpCredentials ?: false
     )
 }
 
 fun Permissions.Companion.default(): Permissions {
-    return Permissions(
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, "", false
-    )
+    return Permissions.default()
 }

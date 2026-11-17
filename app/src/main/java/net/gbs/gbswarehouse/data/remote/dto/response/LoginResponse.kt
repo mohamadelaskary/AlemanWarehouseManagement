@@ -50,6 +50,16 @@ data class PermissionsDto(
     val isIssueTransferOrder: Boolean?,
     val isPhysicalCountView: Boolean?,
     val isPhysicalCountSubmit: Boolean?,
+    val isConveyorLoadingView: Boolean?,
+    val isConveyorLoadingStart: Boolean?,
+    val isConveyorLoadingPause: Boolean?,
+    val isConveyorLoadingResume: Boolean?,
+    val isConveyorLoadingStop: Boolean?,
+    val isConveyorLoadingManualControl: Boolean?,
+    val isConveyorLoadingResetFault: Boolean?,
+    val isConveyorLoadingUpdateSettings: Boolean?,
+    val isConveyorLoadingDamagedBags: Boolean?,
+    val isConveyorLoadingConfirmDamagedBags: Boolean?,
     val erpMode: String?,
     val requiresErpCredentials: Boolean?
 )

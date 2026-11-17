@@ -48,6 +48,16 @@ class LoginManagerImpl @Inject constructor(
         private const val PERM_ISSUE_TRANSFER_ORDER = "isIssueTransferOrder"
         private const val PERM_PHYSICAL_COUNT_VIEW = "isPhysicalCountView"
         private const val PERM_PHYSICAL_COUNT_SUBMIT = "isPhysicalCountSubmit"
+        private const val PERM_CONVEYOR_LOADING_VIEW = "isConveyorLoadingView"
+        private const val PERM_CONVEYOR_LOADING_START = "isConveyorLoadingStart"
+        private const val PERM_CONVEYOR_LOADING_PAUSE = "isConveyorLoadingPause"
+        private const val PERM_CONVEYOR_LOADING_RESUME = "isConveyorLoadingResume"
+        private const val PERM_CONVEYOR_LOADING_STOP = "isConveyorLoadingStop"
+        private const val PERM_CONVEYOR_LOADING_MANUAL_CONTROL = "isConveyorLoadingManualControl"
+        private const val PERM_CONVEYOR_LOADING_RESET_FAULT = "isConveyorLoadingResetFault"
+        private const val PERM_CONVEYOR_LOADING_UPDATE_SETTINGS = "isConveyorLoadingUpdateSettings"
+        private const val PERM_CONVEYOR_LOADING_DAMAGED_BAGS = "isConveyorLoadingDamagedBags"
+        private const val PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS = "isConveyorLoadingConfirmDamagedBags"
         private const val PERM_ERP_MODE = "erpMode"
         private const val PERM_REQUIRES_ERP = "requiresErpCredentials"
     }
@@ -101,6 +111,16 @@ class LoginManagerImpl @Inject constructor(
             isIssueTransferOrder = sharedPreferences.getBoolean(PERM_ISSUE_TRANSFER_ORDER, false),
             isPhysicalCountView = sharedPreferences.getBoolean(PERM_PHYSICAL_COUNT_VIEW, false),
             isPhysicalCountSubmit = sharedPreferences.getBoolean(PERM_PHYSICAL_COUNT_SUBMIT, false),
+            isConveyorLoadingView = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_VIEW, false),
+            isConveyorLoadingStart = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_START, false),
+            isConveyorLoadingPause = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_PAUSE, false),
+            isConveyorLoadingResume = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_RESUME, false),
+            isConveyorLoadingStop = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_STOP, false),
+            isConveyorLoadingManualControl = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_MANUAL_CONTROL, false),
+            isConveyorLoadingResetFault = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_RESET_FAULT, false),
+            isConveyorLoadingUpdateSettings = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_UPDATE_SETTINGS, false),
+            isConveyorLoadingDamagedBags = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_DAMAGED_BAGS, false),
+            isConveyorLoadingConfirmDamagedBags = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS, false),
             erpMode = sharedPreferences.getString(PERM_ERP_MODE, "") ?: "",
             requiresErpCredentials = sharedPreferences.getBoolean(PERM_REQUIRES_ERP, false)
         )
@@ -150,6 +170,16 @@ class LoginManagerImpl @Inject constructor(
                 .putBoolean(PERM_ISSUE_TRANSFER_ORDER, permissions.isIssueTransferOrder)
                 .putBoolean(PERM_PHYSICAL_COUNT_VIEW, permissions.isPhysicalCountView)
                 .putBoolean(PERM_PHYSICAL_COUNT_SUBMIT, permissions.isPhysicalCountSubmit)
+                .putBoolean(PERM_CONVEYOR_LOADING_VIEW, permissions.isConveyorLoadingView)
+                .putBoolean(PERM_CONVEYOR_LOADING_START, permissions.isConveyorLoadingStart)
+                .putBoolean(PERM_CONVEYOR_LOADING_PAUSE, permissions.isConveyorLoadingPause)
+                .putBoolean(PERM_CONVEYOR_LOADING_RESUME, permissions.isConveyorLoadingResume)
+                .putBoolean(PERM_CONVEYOR_LOADING_STOP, permissions.isConveyorLoadingStop)
+                .putBoolean(PERM_CONVEYOR_LOADING_MANUAL_CONTROL, permissions.isConveyorLoadingManualControl)
+                .putBoolean(PERM_CONVEYOR_LOADING_RESET_FAULT, permissions.isConveyorLoadingResetFault)
+                .putBoolean(PERM_CONVEYOR_LOADING_UPDATE_SETTINGS, permissions.isConveyorLoadingUpdateSettings)
+                .putBoolean(PERM_CONVEYOR_LOADING_DAMAGED_BAGS, permissions.isConveyorLoadingDamagedBags)
+                .putBoolean(PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS, permissions.isConveyorLoadingConfirmDamagedBags)
                 .putString(PERM_ERP_MODE, permissions.erpMode)
                 .putBoolean(PERM_REQUIRES_ERP, permissions.requiresErpCredentials)
         }

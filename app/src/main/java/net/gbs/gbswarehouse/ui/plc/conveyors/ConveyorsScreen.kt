@@ -141,6 +141,7 @@ fun ConveyorsScreen(
     var confirmDamagedInitialQty by remember { mutableStateOf(0) }
     var damageReasons by remember { mutableStateOf<List<DamageReason>>(emptyList()) }
     var isConfirming by remember { mutableStateOf(false) }
+    var selectedConveyorForDetails by remember { mutableStateOf<Conveyor?>(null) }
 
     val handledCompletedRunIds = remember { mutableSetOf<String>() }
 
@@ -210,34 +211,57 @@ fun ConveyorsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(conveyors) { conveyor ->
-                            ConveyorStatusCard(
+                            ConveyorListItem(
                                 conveyor = conveyor,
-                                onStartClick = {
-                                    navController.navigate(Screens.LoadingOrders.createRoute())
-                                },
-                                onManualStart = { viewModel.manualStart(conveyor) },
-                                onManualReverse = { viewModel.manualReverse(conveyor) },
-                                onManualStop = { viewModel.manualStop(conveyor) },
-                                onStop = { viewModel.stopConveyor(conveyor) },
-                                onPause = { viewModel.pauseConveyor(conveyor) },
-                                onResume = { viewModel.resumeConveyor(conveyor) },
-                                onReverse = { viewModel.reverseConveyor(conveyor) },
-                                onStopReverse = { viewModel.stopReverse(conveyor) },
-                                onResetFault = { viewModel.resetFault(conveyor) },
-                                onIncrementDamaged = { viewModel.incrementDamaged(conveyor) },
-                                onDecrementDamaged = { viewModel.decrementDamaged(conveyor) },
-                                onConfirmDamaged = { runId ->
-                                    confirmDamagedRunId = runId
-                                    confirmDamagedInitialQty = conveyor.damagedQty
-                                    viewModel.getDamageReasons { reasons ->
-                                        damageReasons = reasons
-                                    }
+                                onClick = {
+                                    selectedConveyorForDetails = conveyor
                                 }
                             )
                             MarginVertical(8.dp)
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (selectedConveyorForDetails != null) {
+        val conveyor = selectedConveyorForDetails!!
+        BottomSheetDialog(
+            title = conveyor.name,
+            onClose = { selectedConveyorForDetails = null }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                ConveyorDetailsContent(
+                    conveyor = conveyor,
+                    onStartClick = {
+                        selectedConveyorForDetails = null
+                        navController.navigate(Screens.LoadingOrders.createRoute())
+                    },
+                    onManualStart = { viewModel.manualStart(conveyor) },
+                    onManualReverse = { viewModel.manualReverse(conveyor) },
+                    onManualStop = { viewModel.manualStop(conveyor) },
+                    onStop = { viewModel.stopConveyor(conveyor) },
+                    onPause = { viewModel.pauseConveyor(conveyor) },
+                    onResume = { viewModel.resumeConveyor(conveyor) },
+                    onReverse = { viewModel.reverseConveyor(conveyor) },
+                    onStopReverse = { viewModel.stopReverse(conveyor) },
+                    onResetFault = { viewModel.resetFault(conveyor) },
+                    onIncrementDamaged = { viewModel.incrementDamaged(conveyor) },
+                    onDecrementDamaged = { viewModel.decrementDamaged(conveyor) },
+                    onConfirmDamaged = { runId: String ->
+                        confirmDamagedRunId = runId
+                        confirmDamagedInitialQty = conveyor.damagedQty
+                        viewModel.getDamageReasons { reasons ->
+                            damageReasons = reasons
+                        }
+                    }
+                )
+                MarginVertical(16.dp)
             }
         }
     }
@@ -298,7 +322,86 @@ private fun StreamStatusBar(status: StreamStatus) {
 }
 
 @Composable
-private fun ConveyorStatusCard(
+private fun ConveyorListItem(
+    conveyor: Conveyor,
+    onClick: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val effectiveStatus = if (!conveyor.online) ConveyorStatus.OFFLINE else conveyor.status
+    val statusColor = effectiveStatus.color()
+    val operation = conveyor.currentOperation
+    val orderNumber = operation?.orderNumber ?: conveyor.salesOrder
+    val materialCode = operation?.materialCode ?: conveyor.materialCode
+    val isOrderRunning = effectiveStatus == ConveyorStatus.RUNNING || operation != null || !orderNumber.isNullOrEmpty()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.card)
+            .border(1.dp, statusColor.copy(0.2f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(statusColor.copy(0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("\u2699", color = statusColor, fontSize = 17.sp)
+                }
+                Column {
+                    Text(
+                        text = conveyor.name,
+                        color = colors.text,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = effectiveStatus.label(),
+                        color = statusColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Pill(label = effectiveStatus.label(), color = statusColor)
+        }
+
+        if (isOrderRunning && !orderNumber.isNullOrEmpty()) {
+            MarginVertical(12.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InfoCell(
+                    label = stringResource(R.string.sales_order),
+                    value = orderNumber,
+                    modifier = Modifier.weight(1f)
+                )
+                InfoCell(
+                    label = stringResource(R.string.material_code),
+                    value = materialCode ?: "-",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConveyorDetailsContent(
     conveyor: Conveyor,
     onStartClick: () -> Unit,
     onManualStart: () -> Unit,
@@ -333,10 +436,6 @@ private fun ConveyorStatusCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.card)
-            .border(1.dp, statusColor.copy(0.2f), RoundedCornerShape(16.dp))
-            .padding(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -434,16 +533,6 @@ private fun ConveyorStatusCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-//                InfoCell(
-//                    label = stringResource(R.string.loaded_quantity),
-//                    value = operation.loadedQuantity.toString(),
-//                    modifier = Modifier.weight(1f)
-//                )
-//                InfoCell(
-//                    label = stringResource(R.string.remaining_quantity),
-//                    value = operation.remainingQuantity.toString(),
-//                    modifier = Modifier.weight(1f)
-//                )
                 InfoCell(
                     label = stringResource(R.string.sales_order),
                     value = operation.orderNumber,
@@ -460,18 +549,7 @@ private fun ConveyorStatusCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-//                InfoCell(
-//                    label = stringResource(R.string.target_quantity),
-//                    value = operation.requiredQuantity.toString(),
-//                    modifier = Modifier.weight(1f)
-//                )
-//
-//                InfoCell(
-//                    label = stringResource(R.string.material_code),
-//                    value = operation.materialCode ?: "-",
-//                    modifier = Modifier.weight(1f)
-//                )
-                Text("${operation.loadedQuantity} / ${operation.requiredQuantity}")
+                Text("${operation.loadedQuantity} / ${operation.requiredQuantity}",color = colors.text)
             }
             MarginVertical(5.dp)
             LinearProgress(
@@ -481,7 +559,6 @@ private fun ConveyorStatusCard(
             MarginVertical(12.dp)
         }
 
-        // Additional business action: Damaged bag increment/decrement with text field when running/paused with order
         if (hasOrder && (effectiveStatus == ConveyorStatus.RUNNING || effectiveStatus == ConveyorStatus.PAUSED)) {
             var damagedCount by remember(conveyor.conveyorId, conveyor.damagedQty) {
                 mutableStateOf(conveyor.damagedQty)
@@ -535,10 +612,8 @@ private fun ConveyorStatusCard(
             MarginVertical(8.dp)
         }
 
-        // Centralized 8-Button Control Matrix Implementation
         val controlButtons = mutableListOf<@Composable (Modifier) -> Unit>()
 
-        // 1. Start Button (Enabled* in Idle, Completed - Navigates to Loading Orders)
         if (visibility.showStart) {
             controlButtons.add { modifier ->
                 if (conveyor.awaitingDamageConfirmation || conveyor.damagedQty > 0 || (effectiveStatus == ConveyorStatus.COMPLETED && !runId.isNullOrEmpty())) {
@@ -559,7 +634,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 2. Pause Button (Enabled in Running)
         if (visibility.showPause) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -571,7 +645,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 3. Resume Button (Enabled in Paused)
         if (visibility.showResume) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -583,7 +656,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 4. Stop Button (Enabled in Running, Paused, Stopping, Manual, ManualReverse, JogForward, JogReverse)
         if (visibility.showStop) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -595,7 +667,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 5. Reset Fault Button (Enabled in Fault)
         if (visibility.showResetFault) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -607,7 +678,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 6. Manual Fwd Button (Enabled in Idle, Paused, Completed)
         if (visibility.showManualFwd) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -619,7 +689,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 7. Manual Rev Button (Enabled in Idle, Paused, Completed)
         if (visibility.showManualRev) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -631,7 +700,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // 8. Manual Stop Button (Enabled in Manual, ManualReverse, JogForward, JogReverse)
         if (visibility.showManualStop) {
             controlButtons.add { modifier ->
                 OutlineBtn(
@@ -643,7 +711,6 @@ private fun ConveyorStatusCard(
             }
         }
 
-        // Render visible control buttons in rows of 2
         if (controlButtons.isNotEmpty()) {
             controlButtons.chunked(2).forEachIndexed { index, rowButtons ->
                 if (index > 0) MarginVertical(5.dp)
