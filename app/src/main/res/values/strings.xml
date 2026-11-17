@@ -464,4 +464,22 @@
     <string name="execute_issue">Execute Issue</string>
     <string name="success_save_issue">Issue saved successfully</string>
     <string name="available_stock_and_qty">Available Quantity &amp; Stock</string>
+    <string name="bin_transfer_title">Bin Transfer</string>
+    <string name="from_bin_label">From Storage Bin</string>
+    <string name="to_bin_label">To Storage Bin</string>
+    <string name="plant_label">Plant: %s</string>
+    <string name="warehouse_label">Warehouse: %s</string>
+    <string name="items_count_label">Items: %s</string>
+    <string name="destination_and_qty">Destination &amp; Quantity</string>
+    <string name="execute_transfer">Execute Transfer</string>
+    <string name="area_label">Area: %s</string>
+    <string name="on_hand_qty_label">On Hand: %s</string>
+    <string name="uom_label">UOM: %s</string>
+    <string name="no_stock_in_bin">No stock found in this storage bin</string>
+    <string name="transfer_success">Transfer completed successfully</string>
+    <string name="customer">Customer</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="failed_to_load_order_items">Failed to load order items</string>
+    <string name="invalid_bin_code">Invalid bin code</string>
 </resources>

@@ -213,6 +213,23 @@ interface ApiService {
     @POST("api/IssuingHH/CreateBlindIssue")
     suspend fun createBlindIssue(@Body request: CreateBlindIssueRequestDto): Response<MobileResponse<Any>>
 
+    @GET("api/IssuingHH/GetBinTransferStock")
+    suspend fun getBinTransferStock(
+        @Query("storageBinCode") storageBinCode: String
+    ): Response<MobileResponse<List<BinTransferStockDto>>>
+
+    @GET("api/IssuingHH/GetBinTransferDestinations")
+    suspend fun getBinTransferDestinations(
+        @Query("plantCode") plantCode: String,
+        @Query("warehouseCode") warehouseCode: String
+    ): Response<MobileResponse<List<BinTransferDestinationDto>>>
+
+    @POST("api/IssuingHH/CreateBinTransfer")
+    suspend fun createBinTransfer(
+        @Body request: CreateBinTransferRequestDto
+    ): Response<MobileResponseDto>
+
+
     // Transfer to Production
     @POST("api/IssuingHH/GetTransferToProductionReservations")
     suspend fun getTransferToProductionReservations(): Response<MobileResponse<List<SparePartsReturnReservationDto>>>

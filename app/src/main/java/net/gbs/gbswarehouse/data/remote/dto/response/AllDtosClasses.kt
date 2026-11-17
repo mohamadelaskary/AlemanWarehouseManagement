@@ -1083,6 +1083,28 @@ data class MaterialBinLocationDto(
 )
 
 @Serializable
+data class BinTransferStockDto(
+    @SerializedName("plantCode") val plantCode: String?,
+    @SerializedName("warehouseCode") val warehouseCode: String?,
+    @SerializedName("storageBinCode") val storageBinCode: String?,
+    @SerializedName("materialCode") val materialCode: String?,
+    @SerializedName("materialDescription") val materialDescription: String?,
+    @SerializedName("uom") val uom: String?,
+    @SerializedName("batch") val batch: String?,
+    @SerializedName("valuationType") val valuationType: String?,
+    @SerializedName("onHandQty") val onHandQty: Double?,
+    @SerializedName("availableQty") val availableQty: Double?
+)
+
+@Serializable
+data class BinTransferDestinationDto(
+    @SerializedName("storageBinId") val storageBinId: Int?,
+    @SerializedName("storageBinCode") val storageBinCode: String?,
+    @SerializedName("storageBinName") val storageBinName: String?,
+    @SerializedName("logisticsAreaName") val logisticsAreaName: String?
+)
+
+@Serializable
 data class MaterialImagesResponseDto(
     @SerializedName("materialCode") val materialCode: String?,
     @SerializedName("materialDescription") val materialDescription: String?,
@@ -1096,6 +1118,7 @@ data class MaterialImageItemDto(
     @SerializedName("imagePath") val imagePath: String?,
     @SerializedName("createdAt") val createdAt: String?
 )
+
 
 
 

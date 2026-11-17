@@ -463,4 +463,22 @@
     <string name="execute_issue">تنفيذ الصرف</string>
     <string name="success_save_issue">تم حفظ الصرف بنجاح</string>
     <string name="available_stock_and_qty">الكمية المتاحة والمخزون</string>
+    <string name="bin_transfer_title">تحويل بين مواقع التخزين</string>
+    <string name="from_bin_label">موقع التخزين المحول منه</string>
+    <string name="to_bin_label">موقع التخزين الوجهة</string>
+    <string name="plant_label">الفرع: %s</string>
+    <string name="warehouse_label">المخزن: %s</string>
+    <string name="items_count_label">الأصناف: %s</string>
+    <string name="destination_and_qty">كمية التحويل وموقع الوجهة</string>
+    <string name="execute_transfer">تنفيذ التحويل</string>
+    <string name="area_label">المنطقة: %s</string>
+    <string name="on_hand_qty_label">الرصيد الفعلي: %s</string>
+    <string name="uom_label">وحدة القياس: %s</string>
+    <string name="no_stock_in_bin">لا يوجد مخزون في موقع التخزين هذا</string>
+    <string name="transfer_success">تم التحويل بنجاح</string>
+    <string name="customer">العميل</string>
+    <string name="edit">تعديل</string>
+    <string name="delete">حذف</string>
+    <string name="failed_to_load_order_items">فشل تحميل بنود الطلب</string>
+    <string name="invalid_bin_code">كود البين غير صالح</string>
 </resources>

@@ -383,3 +383,24 @@ fun BlindIssueTypeDto.toDomain() = BlindIssueType(
     name = name.orEmpty()
 )
 
+fun BinTransferStockDto.toDomain() = BinTransferStock(
+    plantCode = plantCode,
+    warehouseCode = warehouseCode,
+    storageBinCode = storageBinCode,
+    materialCode = materialCode,
+    materialDescription = materialDescription,
+    uom = uom,
+    batch = batch,
+    valuationType = valuationType,
+    onHandQty = onHandQty,
+    availableQty = availableQty
+)
+
+fun BinTransferDestinationDto.toDomain() = BinTransferDestination(
+    storageBinId = storageBinId,
+    storageBinCode = storageBinCode,
+    storageBinName = storageBinName,
+    logisticsAreaName = logisticsAreaName
+)
+
+

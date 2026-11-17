@@ -86,8 +86,10 @@ class SubMenuViewModel @Inject constructor(
                 ||it.id == SparePartsReturn && loginManager.getPermissions().isPutAwaySparePartsReturn
                 ||it.id == TransitOrderMaterial && loginManager.getPermissions().isPutAwayTransitOrderMaterial
                 ||it.id == "issue-direct-transfer-putaway" && loginManager.getPermissions().isPutAwayDirectTransfer
+                ||it.id == "bin-transfer"
                 )
                 opsList.add(it)
+
         }
         return opsList
     }

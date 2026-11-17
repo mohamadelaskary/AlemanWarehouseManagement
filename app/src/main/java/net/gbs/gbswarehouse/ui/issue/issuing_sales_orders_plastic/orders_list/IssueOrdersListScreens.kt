@@ -206,7 +206,7 @@ fun FinishedGoodsPlasticOrderCard(
                     label = if (isMaterialsShowed) {
                         stringResource(R.string.hide_items)
                     } else {
-                        "$itemsCount Items"
+                        itemsCount.toString() + stringResource(R.string.items)
                     },
                     color = accent,
                     onClick = onToggleItems

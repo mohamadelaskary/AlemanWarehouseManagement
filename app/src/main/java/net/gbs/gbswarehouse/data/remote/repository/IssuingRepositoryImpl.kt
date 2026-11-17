@@ -266,4 +266,20 @@ class IssuingRepositoryImpl @Inject constructor(
         return safeApiCall { api.getIssuingOpenOrderCounts() }
             .map { response -> response.data?.toDomain() ?: IssuingOpenOrderCounts() }
     }
+
+    override suspend fun getBinTransferStock(storageBinCode: String): NetworkResult<List<BinTransferStock>> {
+        return safeApiCall { api.getBinTransferStock(storageBinCode) }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+    }
+
+    override suspend fun getBinTransferDestinations(plantCode: String, warehouseCode: String): NetworkResult<List<BinTransferDestination>> {
+        return safeApiCall { api.getBinTransferDestinations(plantCode, warehouseCode) }
+            .map { response -> response.data?.map { it.toDomain() } ?: emptyList() }
+    }
+
+    override suspend fun createBinTransfer(request: CreateBinTransferRequestDto): NetworkResult<String> {
+        return safeApiCall { api.createBinTransfer(request) }
+            .map { it.responseStatus.statusMessage }
+    }
 }
+

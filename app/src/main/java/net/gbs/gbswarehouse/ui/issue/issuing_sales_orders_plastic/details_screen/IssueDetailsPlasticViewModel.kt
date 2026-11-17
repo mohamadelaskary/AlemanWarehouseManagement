@@ -93,7 +93,7 @@ class IssueDetailsPlasticViewModel @Inject constructor(
                 } else null
                 _state.update { it.copy(quantity = event.text, quantityError = error) }
             }
-            is IssueDetailsPlasticEvent.OnWorkersGroupSelected -> _state.update { it.copy(selectedWorkersGroup = event.workersGroup) }
+            is IssueDetailsPlasticEvent.OnWorkersGroupSelected -> _state.update { it.copy(selectedWorkersGroup = event.workersGroup, workersGroupSearchText = event.workersGroup.workerGroupCode) }
             is IssueDetailsPlasticEvent.OnWorkersGroupSearchTextChanged -> _state.update { it.copy(workersGroupSearchText = event.text) }
             is IssueDetailsPlasticEvent.OnAddLine -> addLine()
             is IssueDetailsPlasticEvent.OnDeleteLine -> {
@@ -150,7 +150,7 @@ class IssueDetailsPlasticViewModel @Inject constructor(
                     }
                 }
                 else -> {
-                    _state.update { it.copy(isLoading = false, error = Message.Real("Failed to load order items")) }
+                    _state.update { it.copy(isLoading = false, error = Message.Resource(R.string.failed_to_load_order_items)) }
                 }
             }
 
@@ -291,7 +291,7 @@ class IssueDetailsPlasticViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isBinLoading = false,
-                            binCodeError = Message.Real("Invalid bin code"),
+                            binCodeError = Message.Resource(R.string.invalid_bin_code),
                             binInput = "",
                             binData = null,
                             stockOnHandList = emptyList(),
@@ -407,25 +407,25 @@ class IssueDetailsPlasticViewModel @Inject constructor(
         val material = st.selectedMaterial
 
         if (material == null) {
-            _state.update { it.copy(error = Message.Real("Please select material first")) }
+            _state.update { it.copy(error = Message.Resource(R.string.please_select_material_first)) }
             return
         }
         if (bin == null) {
-            _state.update { it.copy(binCodeError = Message.Real("Please scan bin first")) }
+            _state.update { it.copy(binCodeError = Message.Resource(R.string.please_scan_bin_code_first)) }
             return
         }
         val stock = st.selectedOnHandStock
         if (stock == null) {
-            _state.update { it.copy(stockError = Message.Real("Please select stock batch/valuation")) }
+            _state.update { it.copy(stockError = Message.Resource(R.string.please_select_a_valuation_type)) }
             return
         }
         val qty = st.quantity.toDoubleOrNull() ?: 0.0
         if (qty <= 0) {
-            _state.update { it.copy(quantityError = Message.Real("Invalid quantity")) }
+            _state.update { it.copy(quantityError = Message.Resource(R.string.please_enter_a_valid_quantity)) }
             return
         }
         if (qty > st.maxQty) {
-            _state.update { it.copy(quantityError = Message.Real("Quantity exceeds maximum quantity")) }
+            _state.update { it.copy(quantityError = Message.Resource(R.string.qty_exceed_max_qty) + formatQty(st.maxQty)) }
             return
         }
 
@@ -505,7 +505,7 @@ class IssueDetailsPlasticViewModel @Inject constructor(
                         it.copy(
                             isSaving = false,
                             savingSuccess = true,
-                            successMessage = Message.Real("تم صرف المنتجات بنجاح")
+                            successMessage = Message.of(result.message, R.string.success_save_issue)
                         )
                     }
                 }

@@ -66,7 +66,14 @@ fun HomeScreen(navController: NavController) {
         Triple("issue",   ORANGE, stringResource(R.string.issuing)     to "↑"),
         Triple("audit",   BLUE,   stringResource(R.string.audit)       to ""),
         Triple("plc",     PURPLE, stringResource(R.string.plc_loading) to "")
-    )
+    ).filter { (id, _, _) ->
+        viewModel.isCategoryAuthorized(id) && when (id) {
+            "recv" -> sViewModel.filtererReceivingOps().isNotEmpty()
+            "putaway" -> sViewModel.filteredPutAwayOps().isNotEmpty()
+            "issue" -> sViewModel.filteredIssuingOps().isNotEmpty()
+            else -> true
+        }
+    }
 
     Column(
         modifier = Modifier

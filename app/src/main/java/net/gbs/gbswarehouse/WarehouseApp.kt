@@ -55,7 +55,9 @@ import net.gbs.gbswarehouse.ui.issue.issuing_transfer_plants.orders_list.Issuing
 import net.gbs.gbswarehouse.ui.issue.issuing_to_vendor.details_screen.IssueToVendorDetailsScreen
 import net.gbs.gbswarehouse.ui.issue.issuing_to_vendor.orders_list.IssuingToVendorScreen
 import net.gbs.gbswarehouse.ui.issue.issue_without_order.IssueWithoutOrderScreen
+import net.gbs.gbswarehouse.ui.issue.bin_transfer.BinTransferScreen
 import net.gbs.gbswarehouse.ui.login.LoginScreen
+
 import net.gbs.gbswarehouse.ui.splash.SplashScreen
 import net.gbs.gbswarehouse.ui.update.UpdateScreen
 import net.gbs.gbswarehouse.ui.issue.issuing_direct_transfer_put_away.details_screen.DirectTransferPutAwayDetailsScreen
@@ -253,7 +255,12 @@ fun WarehouseApp () {
                 )
             }
 
+            composable(Screens.BinTransferScreen.route) {
+                BinTransferScreen(navController = navController)
+            }
+
             composable(Screens.OpTypeScreen.route) { backStackEntry ->
+
                 val opId = backStackEntry.arguments?.getString("opId")
                 OpTypeScreen(
                     navController = navController,

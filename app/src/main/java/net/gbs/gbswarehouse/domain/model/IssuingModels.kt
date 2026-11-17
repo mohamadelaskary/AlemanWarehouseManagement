@@ -190,3 +190,28 @@ data class BlindIssueType(
     fun spinnerLabel() = "$name ($movementType)"
 }
 
+data class BinTransferStock(
+    val plantCode: String?,
+    val warehouseCode: String?,
+    val storageBinCode: String?,
+    val materialCode: String?,
+    val materialDescription: String?,
+    val uom: String?,
+    val batch: String?,
+    val valuationType: String?,
+    val onHandQty: Double?,
+    val availableQty: Double?
+) {
+    fun spinnerLabel() = "$materialCode - ${materialDescription ?: ""} | Batch: ${batch ?: "N/A"} (Avail: $availableQty $uom)"
+}
+
+data class BinTransferDestination(
+    val storageBinId: Int?,
+    val storageBinCode: String?,
+    val storageBinName: String?,
+    val logisticsAreaName: String?
+) {
+    fun spinnerLabel() = "$storageBinCode - ${storageBinName ?: ""} (${logisticsAreaName ?: ""})"
+}
+
+

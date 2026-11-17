@@ -35,6 +35,11 @@ interface IssuingRepository {
     suspend fun getBlindIssueTypes(): NetworkResult<List<BlindIssueType>>
     suspend fun createBlindIssue(request: CreateBlindIssueRequestDto): NetworkResult<String>
 
+    suspend fun getBinTransferStock(storageBinCode: String): NetworkResult<List<BinTransferStock>>
+    suspend fun getBinTransferDestinations(plantCode: String, warehouseCode: String): NetworkResult<List<BinTransferDestination>>
+    suspend fun createBinTransfer(request: CreateBinTransferRequestDto): NetworkResult<String>
+
+
     
     // Transfer to Production
     suspend fun getTransferToProductionReservations(): NetworkResult<List<SparePartsReturnReservationOrder>>

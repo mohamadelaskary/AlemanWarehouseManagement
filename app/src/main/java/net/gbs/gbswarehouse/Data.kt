@@ -425,7 +425,9 @@ val PUT_AWAY_OPS = listOf(
     Operation(SparePartsReturn, enName = "Return spare parts to warehouse","ارتجاع قطع غيار للمخزن",  enShortName = "Return spare parts", arShortName = "ارتجاع قطع غيار" , refType =     "PROD"),
 //    Operation(TransitOrderMaterial,  enName = "Warehouse transfers between Locations(Incoming)",   "تحويلات مخزنية بين المواقع(وارد)",   enShortName = "Transfers", arShortName = "تحويلات" , refType =           "TRANSFER"),
     Operation("issue-direct-transfer-putaway", enName = "Stock transfers put away", "تسكين التحويلات المخزنية", enShortName = "Transfers", arShortName = "تحويلات" , refType ="TRANSFER"),
+    Operation("bin-transfer", enName = "Bin transfer", "تحويل بين مواقع التخزين", enShortName = "Transfer", arShortName = "تحويل", refType = null),
 )
+
 
 val OP_TYPES = listOf(
     OpType("receive",enLabel = "Receiving", "استلام",          GREEN,  "↓", "تسجيل الكمية الواردة","Entering incoming qauntities" ),
@@ -460,6 +462,7 @@ fun arabicScreenNames(name:String):String{
        FinishedGoodsPlasticFromProductionOrder -> "منتج تام من الانتاج (بلاستيك)"
        TransitOrderMaterial -> "تحويلات مخزنية بين المواقع"
        SparePartsReturn -> "ارتجاع قطع غيار للمخزن"
+       "bin-transfer" -> "تحويل بين مواقع التخزين"
        else -> name
    }
 }

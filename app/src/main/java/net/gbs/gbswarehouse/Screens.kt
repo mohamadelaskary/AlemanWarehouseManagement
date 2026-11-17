@@ -28,6 +28,11 @@ sealed class Screens(val route: String) {
             "put_away_raw_materials_from_vendor"
     }
 
+    object BinTransferScreen : Screens("bin_transfer_screen") {
+        fun createRoute() = "bin_transfer_screen"
+    }
+
+
 
 
     object IssuingRawMaterialToProductionLineScreen : Screens("issuing_raw_material_to_production_line"){

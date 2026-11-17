@@ -32,7 +32,11 @@ import net.gbs.gbswarehouse.domain.usecase.issuing.IssueToInternalOrderUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.IssueTransferOrderUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.IssueTransferToProductionUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.IssuingUseCases
+import net.gbs.gbswarehouse.domain.usecase.issuing.GetBinTransferStockUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.GetBinTransferDestinationsUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.CreateBinTransferUseCase
 import javax.inject.Singleton
+
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -83,7 +87,11 @@ object UseCasesModule {
             getDirectTransferPutAwayLinesUseCase = GetDirectTransferPutAwayLinesUseCase(repository),
             confirmDirectTransferPutAwayUseCase = ConfirmDirectTransferPutAwayUseCase(repository),
             getBlindIssueTypesUseCase = GetBlindIssueTypesUseCase(repository),
-            createBlindIssueUseCase = CreateBlindIssueUseCase(repository)
+            createBlindIssueUseCase = CreateBlindIssueUseCase(repository),
+            getBinTransferStockUseCase = GetBinTransferStockUseCase(repository),
+            getBinTransferDestinationsUseCase = GetBinTransferDestinationsUseCase(repository),
+            createBinTransferUseCase = CreateBinTransferUseCase(repository)
         )
     }
 }
+

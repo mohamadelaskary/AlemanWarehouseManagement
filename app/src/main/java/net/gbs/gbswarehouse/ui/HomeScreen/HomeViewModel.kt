@@ -21,9 +21,9 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
 
-    fun onCategoryClick(id: String, onAuthorized: () -> Unit) {
+    fun isCategoryAuthorized(id: String): Boolean {
         val permissions = loginManager.getPermissions()
-        val isAuthorized = when (id) {
+        return when (id) {
             "recv" -> permissions.isReceiveVendorRawMaterials ||
                     permissions.isReceiveVendorSpareParts ||
                     permissions.isReceiveVendorPackagingMaterials ||
@@ -54,6 +54,10 @@ class HomeViewModel @Inject constructor(
             "audit" -> permissions.isPhysicalCountView || permissions.isPhysicalCountSubmit
             else -> true
         }
+    }
+
+    fun onCategoryClick(id: String, onAuthorized: () -> Unit) {
+        val isAuthorized = isCategoryAuthorized(id)
 
         if (isAuthorized) {
             onAuthorized()

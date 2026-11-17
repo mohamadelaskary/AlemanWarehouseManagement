@@ -152,7 +152,7 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                                 val fields = listOf(
                                     Triple(stringResource(R.string.car_number), order.carNo ?: order.salesOrderNumber ?: "", null),
                                     Triple(stringResource(R.string.items_count), "${order.lines.size} " + stringResource(R.string.items), null),
-                                    Triple("Customer", "${order.customerCode} - ${order.customerName}", null),
+                                    Triple(stringResource(R.string.customer), "${order.customerCode} - ${order.customerName}", null),
                                     Triple(stringResource(R.string.shipping_point), order.lines.firstOrNull()?.shippingPointCode ?: "", null),
                                 )
                                 Card(
@@ -186,7 +186,7 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                                                 color = accent.copy(alpha = 0.1f)
                                             ) {
                                                 Text(
-                                                    text = order.lines.firstOrNull()?.orderType ?: "Sales Order",
+                                                    text = order.lines.firstOrNull()?.orderType ?: stringResource(R.string.sales_order),
                                                     color = accent,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
@@ -316,12 +316,6 @@ fun IssueSalesOrdersDetailsPlasticScreen(
             SuccessDialog(
                 accent = colors.succ,
                 message = state.successMessage?.text ?: "",
-                loadingButtonText = stringResource(R.string.plc_loading),
-                onLoadingClick = {
-                    val orderNo = state.order?.lines?.firstOrNull()?.salesOrder ?: state.order?.salesOrder ?: carNo
-                    viewModel.onEvent(IssueDetailsPlasticEvent.OnDismissDialogs)
-                    navController.navigate(Screens.LoadingOrders.createRoute(orderNo))
-                },
                 onClose = {
                     viewModel.onEvent(IssueDetailsPlasticEvent.OnDismissDialogs)
                 }
@@ -497,10 +491,10 @@ fun AddedIssuePlasticLineItem(line: FinishedGoodsPlasticIssueLine, accent: Color
                 }
                 Row {
                     IconButton(onClick = onEdit) {
-                        Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit", tint = colors.text)
+                        Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(R.string.edit), tint = colors.text)
                     }
                     IconButton(onClick = onDelete) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = colors.danger)
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = colors.danger)
                     }
                 }
             }

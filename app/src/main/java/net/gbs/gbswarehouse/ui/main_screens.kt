@@ -126,10 +126,13 @@ fun SubMenu(
                             if (isPutAway) {
                                 if (op.id == "issue-direct-transfer-putaway") {
                                     navController.navigate(Screens.DirectTransferPutAwayOrders.createRoute())
+                                } else if (op.id == "bin-transfer") {
+                                    navController.navigate(Screens.BinTransferScreen.createRoute())
                                 } else {
                                     navController.navigate(Screens.PutAwayOrders.createRoute(op.id))
                                 }
                             } else if (isRecv) {
+
                                 when (op.id) {
                                     ReceivingScreenNames.RawMaterialsFromVendor -> navController.navigate(
                                         Screens.ReceivingRawMaterialsFromVendor.createRoute()
