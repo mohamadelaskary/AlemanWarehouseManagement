@@ -34,6 +34,9 @@ data class InventoryAssignment(
     val batches: List<String> = emptyList()
 )
 
+val InventoryAssignment.isScanned: Boolean
+    get() = (scanId != null && scanId > 0) || !scannedAt.isNullOrEmpty() || countedQty != null
+
 data class InventoryAssignmentPage(
     val items: List<InventoryAssignment>,
     val totalCount: Int,

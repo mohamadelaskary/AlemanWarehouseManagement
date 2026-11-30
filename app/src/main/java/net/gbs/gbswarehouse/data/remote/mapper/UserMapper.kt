@@ -44,6 +44,8 @@ fun PermissionsDto.toPermissions(): Permissions {
         isIssueFinishedGoodsPlastic = isIssueFinishedGoodsPlastic ?: false,
         isIssueFinishedGoodsFeed = isIssueFinishedGoodsFeed ?: false,
         isIssueTransferOrder = isIssueTransferOrder ?: false,
+        isBlindIssue = isBlindIssue ?: false,
+        isBinTransfer = isBinTransfer ?: false,
         isPhysicalCountView = isPhysicalCountView ?: false,
         isPhysicalCountSubmit = isPhysicalCountSubmit ?: false,
         isConveyorLoadingView = isConveyorLoadingView ?: false,
@@ -56,6 +58,8 @@ fun PermissionsDto.toPermissions(): Permissions {
         isConveyorLoadingUpdateSettings = isConveyorLoadingUpdateSettings ?: false,
         isConveyorLoadingDamagedBags = isConveyorLoadingDamagedBags ?: false,
         isConveyorLoadingConfirmDamagedBags = isConveyorLoadingConfirmDamagedBags ?: false,
+        isConveyorLoadingReturnDamagedBags = isConveyorLoadingReturnDamagedBags ?: false,
+        isConveyorLoadingSkipDamagedReturn = isConveyorLoadingSkipDamagedReturn ?: false,
         erpMode = erpMode ?: "",
         requiresErpCredentials = requiresErpCredentials ?: false
     )

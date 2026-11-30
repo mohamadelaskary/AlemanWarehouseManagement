@@ -190,6 +190,8 @@
     <string name="qty_exceed_max_qty">Issue Quantity must not exceed </string>
     <string name="batch">Batch</string>
     <string name="select_a_batch">Select a batch</string>
+    <string name="please_select_a_batch">Please select a batch!</string>
+    <string name="please_add_at_least_one_batch">Please add at least one batch!</string>
     <string name="select_valuation_type">Select valuation type</string>
     <string name="available_quantity">Available quantity</string>
     <string name="no_stock_available">No stock available</string>
@@ -482,4 +484,8 @@
     <string name="delete">Delete</string>
     <string name="failed_to_load_order_items">Failed to load order items</string>
     <string name="invalid_bin_code">Invalid bin code</string>
+    <string name="send_new">Send New</string>
+    <string name="material_already_scanned_with_different_qty">Material is already scanned with different quantity: %s. Do you want to send new or cancel?</string>
+    <string name="transfer_order_details">Transfer Order Details</string>
+    <string name="avail">Avail: %1$s %2$s</string>
 </resources>

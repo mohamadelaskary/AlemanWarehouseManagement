@@ -120,7 +120,7 @@ class IssueDetailsViewModel @Inject constructor(
         // Re-select the material so the bin / stock section becomes usable again. Search the
         // unfiltered order items, otherwise this fails while a material search text is set.
         val mat = _state.value.order?.lines.orEmpty()
-            .firstOrNull { it.materialCode == line.materialCode }
+            .firstOrNull { it.itemNo == line.itemNumber }
         if (mat == null) return
         selectMaterial(mat)
 

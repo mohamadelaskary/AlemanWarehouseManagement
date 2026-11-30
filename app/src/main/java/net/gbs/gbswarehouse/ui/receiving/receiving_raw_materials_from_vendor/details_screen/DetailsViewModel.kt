@@ -460,8 +460,7 @@ class DetailsViewModel @Inject constructor(
         val item = state.addedItems.getOrNull(index) ?: return
         val newList = state.addedItems.toMutableList().apply { removeAt(index) }
         val items = state.purchaseOrder?.purchaseOrderItems.orEmpty()
-        val material = items.find { it.materialCode == item.materialCode && it.poItemNumber == item.purchaseOrderItem }
-            ?: items.find { it.materialCode == item.materialCode }
+        val material = items.find { it.poItemNumber == item.purchaseOrderItem }
         val warehouse = state.warehouses.find { it.warehouseCode == item.warehouseCode }
         val carNumber = state.carNumbers.find { it.carNumber == item.carNo }
         val workerGroup = state.workerGroups.find { it.workerGroupCode == item.wrokerGroupCode }

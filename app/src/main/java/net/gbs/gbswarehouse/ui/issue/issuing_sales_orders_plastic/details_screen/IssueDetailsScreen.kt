@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,8 +26,14 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -55,16 +68,17 @@ import net.gbs.gbswarehouse.FullBtn
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.SearchBox
+import net.gbs.gbswarehouse.SearchableSpinner
 import net.gbs.gbswarehouse.Section
 import net.gbs.gbswarehouse.SuccessDialog
 import net.gbs.gbswarehouse.TopBar
-import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.WorkersGroupsSpinner
+import net.gbs.gbswarehouse.batchSpinnerLabel
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsPlasticItem
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsPlasticIssueLine
 import net.gbs.gbswarehouse.domain.model.MaterialOnHandStock
 import net.gbs.gbswarehouse.domain.model.Message
-import net.gbs.gbswarehouse.domain.model.WorkersGroup
+import net.gbs.gbswarehouse.formatQty
 import net.gbs.gbswarehouse.ui.MaterialImageButton
 import net.gbs.gbswarehouse.ui.issue.OnHandStockSection
 import net.gbs.gbswarehouse.ui.issue.issuing_cost_center.details_screen.IssuingSelectedBinCard
@@ -73,6 +87,17 @@ import net.gbs.gbswarehouse.ui.receiving.ReceivingInfoCell
 import net.gbs.gbswarehouse.ui.receiving.receiving_spare_parts_from_vendor.details_screen.BinCodeInput
 import net.gbs.gbswarehouse.ui.theme.AppTheme
 import net.gbs.honeywellscanner.ScannerEffect
+
+data class GroupedIssuePlasticLine(
+    val itemNumber: String,
+    val materialCode: String,
+    val materialDescription: String,
+    val totalQuantity: Double,
+    val uom: String,
+    val storageBinCode: String?,
+    val workerGroupName: String?,
+    val lines: List<FinishedGoodsPlasticIssueLine>
+)
 
 @Composable
 fun IssueSalesOrdersDetailsPlasticScreen(
@@ -220,6 +245,7 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                     item {
                         Spacer(Modifier.height(10.dp))
                         WorkersGroupsSpinner(
+                            accent= colors.orange,
                             hint = stringResource(R.string.select_workers_group),
                             items = state.workersGroups,
                             onItemSelected = { viewModel.onEvent(IssueDetailsPlasticEvent.OnWorkersGroupSelected(it)) },
@@ -264,6 +290,10 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                                     onClearBin = { viewModel.onEvent(IssueDetailsPlasticEvent.OnClearBin) },
                                     onStockSearchChanged = { viewModel.onEvent(IssueDetailsPlasticEvent.OnStockSearchTextChanged(it)) },
                                     onStockSelected = { viewModel.onEvent(IssueDetailsPlasticEvent.OnOnHandStockSelected(it)) },
+                                    onBatchSelected = { viewModel.onEvent(IssueDetailsPlasticEvent.OnBatchSelected(it)) },
+                                    onBatchQuantityChanged = { viewModel.onEvent(IssueDetailsPlasticEvent.OnBatchQuantityChanged(it)) },
+                                    onAddBatchItem = { viewModel.onEvent(IssueDetailsPlasticEvent.OnAddBatchItem) },
+                                    onDeleteBatchItem = { viewModel.onEvent(IssueDetailsPlasticEvent.OnDeleteBatchItem(it)) },
                                     onQtyChange = { viewModel.onEvent(IssueDetailsPlasticEvent.OnQuantityChanged(it)) },
                                     onAdd = { viewModel.onEvent(IssueDetailsPlasticEvent.OnAddLine) },
                                     onClear = { viewModel.onEvent(IssueDetailsPlasticEvent.OnClearMaterial) },
@@ -273,16 +303,32 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                         }
                     }
 
-                    // Added Items Section
+                    // Added Items Section (Grouped by Material Code)
                     if (state.addedItems.isNotEmpty()) {
                         item {
+                            val groupedItems = remember(state.addedItems) {
+                                state.addedItems.groupBy { it.itemNumber }.map { (itemNo, lines) ->
+                                    val first = lines.first()
+                                    GroupedIssuePlasticLine(
+                                        itemNumber = itemNo,
+                                        materialCode = first.materialCode,
+                                        materialDescription = first.materialDescription,
+                                        totalQuantity = lines.sumOf { it.receivedQuantity },
+                                        uom = first.uom,
+                                        storageBinCode = first.storageBinCode,
+                                        workerGroupName = first.workerGroupName,
+                                        lines = lines
+                                    )
+                                }
+                            }
+
                             Section(label = stringResource(R.string.added_items), accent = accent) {
-                                state.addedItems.forEachIndexed { index, line ->
-                                    AddedIssuePlasticLineItem(
-                                        line = line,
+                                groupedItems.forEach { group ->
+                                    AddedIssuePlasticGroupItem(
+                                        group = group,
                                         accent = accent,
-                                        onDelete = { viewModel.onEvent(IssueDetailsPlasticEvent.OnDeleteLine(index)) },
-                                        onEdit = { viewModel.onEvent(IssueDetailsPlasticEvent.OnEditLine(index)) }
+                                        onDelete = { viewModel.onEvent(IssueDetailsPlasticEvent.OnDeleteItemLine(group.itemNumber)) },
+                                        onEdit = { viewModel.onEvent(IssueDetailsPlasticEvent.OnEditItemLine(group.itemNumber)) }
                                     )
                                     Spacer(Modifier.height(8.dp))
                                 }
@@ -303,7 +349,7 @@ fun IssueSalesOrdersDetailsPlasticScreen(
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 FullBtn(
-                    state.successMessage?.text ?: stringResource(R.string.save),
+                    stringResource(R.string.save),
                     accent,
                     { viewModel.onEvent(IssueDetailsPlasticEvent.OnSave) },
                     saving = state.isSaving
@@ -370,6 +416,10 @@ fun SelectedIssuePlasticMaterialCard(
     onClearBin: () -> Unit,
     onStockSearchChanged: (String) -> Unit,
     onStockSelected: (MaterialOnHandStock) -> Unit,
+    onBatchSelected: (MaterialOnHandStock) -> Unit,
+    onBatchQuantityChanged: (String) -> Unit,
+    onAddBatchItem: () -> Unit,
+    onDeleteBatchItem: (Int) -> Unit,
     onQtyChange: (String) -> Unit,
     onAdd: () -> Unit,
     onClear: () -> Unit,
@@ -386,8 +436,11 @@ fun SelectedIssuePlasticMaterialCard(
             .border(1.dp, accent.copy(0.22f), RoundedCornerShape(10.dp))
             .padding(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             val matCode = item.materialCode
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(matCode ?: "", color = accent, fontSize = dims.fontSizeHeader, fontWeight = FontWeight.ExtraBold)
@@ -403,8 +456,8 @@ fun SelectedIssuePlasticMaterialCard(
         Spacer(Modifier.height(8.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            ReceivingInfoCell(stringResource(R.string.required), item.quantity.toString(), accent, Modifier.weight(1f))
-            ReceivingInfoCell(stringResource(R.string.remaining_quantity_), item.remainingQuantity.toString(), accent, Modifier.weight(1f))
+            ReceivingInfoCell(stringResource(R.string.required), formatQty(item.quantity ?: 0.0), accent, Modifier.weight(1f))
+            ReceivingInfoCell(stringResource(R.string.remaining_quantity_), formatQty(state.remainingMaterialQty), accent, Modifier.weight(1f))
             ReceivingInfoCell(stringResource(R.string.unit), item.uom ?: "", accent, Modifier.weight(1f))
         }
 
@@ -436,25 +489,173 @@ fun SelectedIssuePlasticMaterialCard(
         }
 
         if (state.binData != null) {
-            Spacer(Modifier.height(10.dp))
-            OnHandStockSection(
-                stockList = state.stockOnHandList,
-                selectedStock = state.selectedOnHandStock,
-                availableQty = state.availableStock,
-                isStockLoading = state.isStockLoading,
-                stockError = state.stockError,
-                stockSearchText = state.stockSearch,
-                onSearchTextChanged = onStockSearchChanged,
-                onStockSelected = onStockSelected,
-                accent = accent,
-                colors = colors
-            )
-        }
+            if (state.isStockLoading) {
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    CircularProgressIndicator(color = accent)
+                }
+            } else if (state.stockOnHandList.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                if (state.hasBatches) {
+                    Column(modifier = Modifier.padding(bottom = 10.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(3.dp).height(12.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(accent)
+                            )
+                            Text(
+                                stringResource(R.string.batch),
+                                color = accent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
+                            )
+                        }
 
-        Spacer(Modifier.height(10.dp))
-        Field(stringResource(R.string.issued_qty), "0", state.quantity, onQtyChange, isNumber = true, center = true)
-        if (qtyError != null) {
-            Text(qtyError!!.text, color = colors.danger, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                        val availableBatches = state.stockOnHandList.filter { b ->
+                            val used = state.addedBatchItems.filter { it.stock.batch == b.batch }.sumOf { it.quantity }
+                            (b.availableQty ?: 0.0) - used > 0
+                        }
+
+                        BatchSearchableSpinner(
+                            hint = stringResource(R.string.select_a_batch),
+                            items = availableBatches,
+                            itemLabel = { it.batchSpinnerLabel() },
+                            onItemSelected = onBatchSelected,
+                            searchText = state.stockSearch,
+                            onSearchTextChanged = onStockSearchChanged,
+                            isEnabled = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Field(
+                                label = stringResource(R.string.issued_qty),
+                                hint = "0",
+                                value = state.batchQuantity,
+                                onValueChange = onBatchQuantityChanged,
+                                isNumber = true,
+                                center = true,
+                                withLabel = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .height(42.dp)
+                                    .width(50.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(accent)
+                                    .clickable { onAddBatchItem() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "+",
+                                    color = Color.White,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (state.batchStockError != null) {
+                            Text(state.batchStockError!!.text, color = colors.danger, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        if (state.batchQuantityError != null) {
+                            Text(state.batchQuantityError!!.text, color = colors.danger, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+
+                        if (state.addedBatchItems.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                stringResource(R.string.added_items) + " (${state.addedBatchItems.size}):",
+                                color = colors.muted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                state.addedBatchItems.forEachIndexed { index, batchItem ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(colors.card)
+                                            .border(1.dp, colors.border, RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                batchItem.stock.batchSpinnerLabel(),
+                                                color = accent,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                "${formatQty(batchItem.quantity)} ${batchItem.stock.uom ?: item.uom ?: ""}",
+                                                color = colors.text,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .clickable { onDeleteBatchItem(index) }
+                                                    .padding(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = stringResource(R.string.delete),
+                                                    tint = colors.danger,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    OnHandStockSection(
+                        stockList = state.stockOnHandList,
+                        selectedStock = state.selectedOnHandStock,
+                        availableQty = state.availableStock,
+                        isStockLoading = state.isStockLoading,
+                        stockError = state.stockError,
+                        stockSearchText = state.stockSearch,
+                        onSearchTextChanged = onStockSearchChanged,
+                        onStockSelected = onStockSelected,
+                        accent = accent,
+                        colors = colors
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+                    Field(stringResource(R.string.issued_qty), "0", state.quantity, onQtyChange, isNumber = true, center = true)
+                    if (qtyError != null) {
+                        Text(qtyError!!.text, color = colors.danger, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            } else if (state.stockError != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(state.stockError!!.text, color = colors.danger, fontSize = 10.sp)
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -463,7 +664,12 @@ fun SelectedIssuePlasticMaterialCard(
 }
 
 @Composable
-fun AddedIssuePlasticLineItem(line: FinishedGoodsPlasticIssueLine, accent: Color, onDelete: () -> Unit, onEdit: () -> Unit) {
+fun AddedIssuePlasticGroupItem(
+    group: GroupedIssuePlasticLine,
+    accent: Color,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit
+) {
     val colors = AppTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -472,21 +678,47 @@ fun AddedIssuePlasticLineItem(line: FinishedGoodsPlasticIssueLine, accent: Color
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(line.materialCode, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("${line.receivedQuantity} ${line.uom}", color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(group.materialCode, color = accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = accent.copy(alpha = 0.1f)
+                        ) {
+                            Text(
+                                text = "#${group.itemNumber}",
+                                color = accent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    if (group.materialDescription.isNotEmpty()) {
+                        Text(group.materialDescription, color = colors.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Text("${formatQty(group.totalQuantity)} ${group.uom}", color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(stringResource(R.string.bin) + ": " + line.warehouseCode)
-                    if (line.workerGroupName != null) {
-                        Chip(stringResource(R.string.workers_group) + ": " + line.workerGroupName)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FlowRow(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!group.storageBinCode.isNullOrEmpty()) {
+                        Chip(stringResource(R.string.bin) + ": " + group.storageBinCode)
                     }
-                    if (line.batch != null) {
-                        Chip(stringResource(R.string.batch) + ": " + line.batch)
+                    if (group.workerGroupName != null) {
+                        Chip(stringResource(R.string.workers_group) + ": " + group.workerGroupName)
                     }
-                    if (line.valuationType != null) {
-                        Chip(stringResource(R.string.valuation_type) + ": " + line.valuationType)
+                    group.lines.forEach { line ->
+                        if (!line.batch.isNullOrEmpty()) {
+                            Chip("${line.batch}: ${formatQty(line.receivedQuantity)}")
+                        } else if (!line.valuationType.isNullOrEmpty()) {
+                            Chip("${line.valuationType}: ${formatQty(line.receivedQuantity)}")
+                        }
                     }
                 }
                 Row {
@@ -520,11 +752,162 @@ fun FinishedGoodsPlasticItemDialogItem(item: FinishedGoodsPlasticItem, accent: C
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(item.materialCode ?: "", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("#${item.salesOrder ?: ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!item.itemNo.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = accent.copy(alpha = 0.1f)
+                    ) {
+                        Text(
+                            text = "#${item.itemNo}",
+                            color = accent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text("#${item.salesOrder ?: ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(item.materialDescription ?: "", color = colors.text, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        Text("${stringResource(R.string.remaining_quantity_)}: ${item.remainingQuantity}", color = colors.muted, fontSize = 10.sp)
+        Text("${stringResource(R.string.remaining_quantity_)}: ${formatQty(item.remainingQuantity ?: 0.0)}", color = colors.muted, fontSize = 10.sp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> BatchSearchableSpinner(
+    hint: String,
+    items: List<T>,
+    itemLabel: (T) -> String,
+    onItemSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    searchText: String = "",
+    onSearchTextChanged: (String) -> Unit = {},
+    isEnabled: Boolean = true,
+) {
+    val colors = AppTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+    var isKeyboardEnabled by remember { mutableStateOf(false) }
+    var isFocused by remember { mutableStateOf(false) }
+
+    val readOnly = isFocused && !isKeyboardEnabled
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(isFocused, isKeyboardEnabled) {
+        if (isFocused && !isKeyboardEnabled) {
+            keyboardController?.hide()
+        }
+    }
+
+    val filteredItems = remember(searchText, items) {
+        when {
+            searchText.isBlank() -> items
+            items.any { itemLabel(it).equals(searchText, ignoreCase = true) } -> items
+            else -> items.filter { itemLabel(it).contains(searchText, ignoreCase = true) }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { 
+                expanded = it
+                if (!it) {
+                    keyboardController?.hide()
+                }
+            }
+        ) {
+            OutlinedTextField(
+                value = searchText,
+                onValueChange = {
+                    if (!readOnly && isEnabled) {
+                        onSearchTextChanged(it)
+                        if (!expanded) expanded = true
+                    }
+                },
+                readOnly = readOnly,
+                enabled = isEnabled,
+                placeholder = { Text(text = hint, color = colors.text.copy(alpha = 0.5f), fontSize = 13.sp) },
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            if (isEnabled) {
+                                expanded = !expanded
+                                keyboardController?.hide()
+                            }
+                        },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            tint = colors.text,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                },
+                singleLine = true,
+                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = colors.text),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.dark,
+                    unfocusedContainerColor = colors.dark,
+                    focusedBorderColor = colors.border2,
+                    unfocusedBorderColor = colors.border2,
+                    cursorColor = colors.text,
+                    disabledContainerColor = colors.dark.copy(alpha = 0.5f),
+                    disabledBorderColor = colors.dim
+                ),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged {
+                        isFocused = it.isFocused
+                        if (!it.isFocused) {
+                            isKeyboardEnabled = false
+                            keyboardController?.hide()
+                        }
+                    }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        if (isEnabled) {
+                            isKeyboardEnabled = true
+                            expanded = true
+                        }
+                    }
+            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.background(colors.card)
+            ) {
+                if (filteredItems.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.no_items_found), color = colors.muted, fontSize = 11.sp) },
+                        onClick = { expanded = false }
+                    )
+                } else {
+                    filteredItems.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(itemLabel(item), color = colors.text, fontSize = 11.sp) },
+                            onClick = {
+                                onItemSelected(item)
+                                expanded = false
+                                keyboardController?.hide()
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 }

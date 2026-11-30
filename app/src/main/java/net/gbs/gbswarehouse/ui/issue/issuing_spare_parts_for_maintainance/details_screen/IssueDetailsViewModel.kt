@@ -131,16 +131,16 @@ class IssueDetailsViewModel @Inject constructor(
         return (remainingQuantity ?: 0.0) <= 0.0
     }
 
-    private fun removeItem(materialCode: String) {
-        val lineWithMaterialCode = _state.value.addedLines.find { it.materialCode == materialCode }
-        if (lineWithMaterialCode != null) {
-            _state.update { it.copy(addedLines = it.addedLines - lineWithMaterialCode) }
+    private fun removeItem(reservationItem: String) {
+        val line = _state.value.addedLines.find { it.reservationItem == reservationItem }
+        if (line != null) {
+            _state.update { it.copy(addedLines = it.addedLines - line) }
         }
     }
 
     private fun editLine(addedLine: SparePartsIssueToMaintenanceLineDto) {
-        removeItem(addedLine.materialCode)
-        val line = _state.value.reservationLines.find { it.materialCode == addedLine.materialCode } ?: return
+        removeItem(addedLine.reservationItem)
+        val line = _state.value.reservationLines.find { it.reservationItem == addedLine.reservationItem } ?: return
         selectReservationLine(line)
         _state.update { it.copy(binInput = addedLine.storageBinCode) }
         if (addedLine.storageBinCode.isEmpty()) {

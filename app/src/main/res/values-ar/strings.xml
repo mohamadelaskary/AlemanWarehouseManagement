@@ -188,6 +188,8 @@
     <string name="qty_exceed_max_qty">الكمية المصروفة يَجِبُ ألاّ تتعدى </string>
     <string name="batch">التشغيلة</string>
     <string name="select_a_batch">اختر تشغيلة (باتش)</string>
+    <string name="please_select_a_batch">من فضلك اختر تشغيلة!</string>
+    <string name="please_add_at_least_one_batch">من فضلك أضف تشغيلة واحدة على الأقل!</string>
     <string name="select_valuation_type">اختر نوع التقييم</string>
     <string name="available_quantity">الكمية المتاحة</string>
     <string name="no_stock_available">لا يوجد رصيد متاح</string>
@@ -481,4 +483,8 @@
     <string name="delete">حذف</string>
     <string name="failed_to_load_order_items">فشل تحميل بنود الطلب</string>
     <string name="invalid_bin_code">كود البين غير صالح</string>
+    <string name="send_new">إرسال الجديدة</string>
+    <string name="material_already_scanned_with_different_qty">المادة مسجلة مسبقاً بكمية مختلفة: %s. هل تريد إرسال الكمية الجديدة أم إلغاء؟</string>
+    <string name="transfer_order_details">بيانات أمر التحويل</string>
+    <string name="avail">المتاح: %1$s %2$s</string>
 </resources>

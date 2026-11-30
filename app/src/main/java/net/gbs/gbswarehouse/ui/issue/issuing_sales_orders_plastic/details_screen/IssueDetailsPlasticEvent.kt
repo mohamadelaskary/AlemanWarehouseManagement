@@ -15,6 +15,12 @@ sealed class IssueDetailsPlasticEvent {
     data class OnStockSearchTextChanged(val text: String) : IssueDetailsPlasticEvent()
     data class OnOnHandStockSelected(val stock: MaterialOnHandStock) : IssueDetailsPlasticEvent()
 
+    // Batch management events
+    data class OnBatchSelected(val stock: MaterialOnHandStock) : IssueDetailsPlasticEvent()
+    data class OnBatchQuantityChanged(val text: String) : IssueDetailsPlasticEvent()
+    data object OnAddBatchItem : IssueDetailsPlasticEvent()
+    data class OnDeleteBatchItem(val index: Int) : IssueDetailsPlasticEvent()
+
     data class OnMaterialCodeInputChanged(val text: String) : IssueDetailsPlasticEvent()
     data class OnMaterialSelected(val item: FinishedGoodsPlasticItem) : IssueDetailsPlasticEvent()
     data class OnMaterialSearchTextChanged(val text: String) : IssueDetailsPlasticEvent()
@@ -28,6 +34,8 @@ sealed class IssueDetailsPlasticEvent {
     data object OnAddLine : IssueDetailsPlasticEvent()
     data class OnDeleteLine(val index: Int) : IssueDetailsPlasticEvent()
     data class OnEditLine(val index: Int) : IssueDetailsPlasticEvent()
+    data class OnDeleteItemLine(val itemNumber: String) : IssueDetailsPlasticEvent()
+    data class OnEditItemLine(val itemNumber: String) : IssueDetailsPlasticEvent()
 
     data object OnSave : IssueDetailsPlasticEvent()
     data object OnDismissDialogs : IssueDetailsPlasticEvent()

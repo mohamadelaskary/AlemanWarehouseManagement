@@ -475,8 +475,7 @@ class ReceivingSparePartsFromVendorDetailsViewModel @Inject constructor(
         val state = _uiState.value
         val item = state.addedItems.getOrNull(index) ?: return
         val list = state.addedItems.toMutableList().apply { removeAt(index) }
-        val material = state.materials.find { it.materialCode == item.materialCode && it.poItemNumber == item.purchaseOrderItem }
-            ?: state.materials.find { it.materialCode == item.materialCode }
+        val material = state.materials.find { it.poItemNumber == item.purchaseOrderItem }
         val warehouse = state.warehouses.find { it.warehouseCode == item.warehouseCode }
         val valuationType = material?.valuationTypes?.find { it.type == item.valuationType }
         _uiState.update {

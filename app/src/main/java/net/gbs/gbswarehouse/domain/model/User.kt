@@ -36,6 +36,8 @@ data class Permissions(
     val isIssueFinishedGoodsPlastic: Boolean,
     val isIssueFinishedGoodsFeed: Boolean,
     val isIssueTransferOrder: Boolean,
+    val isBlindIssue: Boolean,
+    val isBinTransfer: Boolean,
     val isPhysicalCountView: Boolean,
     val isPhysicalCountSubmit: Boolean,
     val isConveyorLoadingView: Boolean,
@@ -48,6 +50,8 @@ data class Permissions(
     val isConveyorLoadingUpdateSettings: Boolean,
     val isConveyorLoadingDamagedBags: Boolean,
     val isConveyorLoadingConfirmDamagedBags: Boolean,
+    val isConveyorLoadingReturnDamagedBags: Boolean,
+    val isConveyorLoadingSkipDamagedReturn: Boolean,
     val erpMode: String,
     val requiresErpCredentials: Boolean
 ) {
@@ -56,8 +60,9 @@ data class Permissions(
             false, false, false, false, false, false, false, false,
             false, false, false, false, false, false, false, false,
             false, false, false, false, false, false, false, false,
-            false, false, false, false, false,
-            false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false,
+            false, false, false,
             "", false
         )
     }

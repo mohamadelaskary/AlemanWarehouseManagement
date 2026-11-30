@@ -12,13 +12,27 @@ import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.LoadingOperation
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.OrderItem
+import net.gbs.gbswarehouse.data.local.LoginManager
 import net.gbs.gbswarehouse.domain.usecase.loading.LoadingUseCases
 import javax.inject.Inject
 
 @HiltViewModel
 class LoadingOperationViewModel @Inject constructor(
     private val useCases: LoadingUseCases,
+    private val loginManager: LoginManager
 ) : ViewModel() {
+
+    val canStart: Boolean get() = loginManager.getPermissions().isConveyorLoadingStart
+    val canPause: Boolean get() = loginManager.getPermissions().isConveyorLoadingPause
+    val canResume: Boolean get() = loginManager.getPermissions().isConveyorLoadingResume
+    val canStop: Boolean get() = loginManager.getPermissions().isConveyorLoadingStop
+    val canManualControl: Boolean get() = loginManager.getPermissions().isConveyorLoadingManualControl
+    val canResetFault: Boolean get() = loginManager.getPermissions().isConveyorLoadingResetFault
+    val canUpdateSettings: Boolean get() = loginManager.getPermissions().isConveyorLoadingUpdateSettings
+    val canDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingDamagedBags
+    val canConfirmDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingConfirmDamagedBags
+    val canReturnDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingReturnDamagedBags
+    val canSkipDamagedReturn: Boolean get() = loginManager.getPermissions().isConveyorLoadingSkipDamagedReturn
 
     private val _operation = MutableStateFlow<LoadingOperation?>(null)
     val operation: StateFlow<LoadingOperation?> = _operation.asStateFlow()

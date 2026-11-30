@@ -1,0 +1,1083 @@
+﻿@{
+    ViewBag.Title = "التحكم بالسيور";
+}
+
+<style>
+    .card-title { font-weight: 600; margin-bottom: 0; }
+    .form-group label { font-weight: 500; margin-bottom: .25rem; }
+    .custom-header { background: linear-gradient(90deg,#67001a,#ff6b6b); color: white; font-weight: 600; letter-spacing: 0.3px; border-bottom: 2px solid #b02a37; }
+    .form-control:focus { border-color: #dc3545; box-shadow: 0 0 6px rgba(220,53,69,.4); }
+    .conveyor-card { border-radius: .5rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 1.25rem; }
+    .conveyor-card .card-header { display: flex; align-items: center; justify-content: space-between; padding: .75rem 1rem !important; }
+    .conveyor-card .conveyor-name { font-weight: 700; font-size: 1.05rem; }
+    .conveyor-card .progress-bar { background: linear-gradient(90deg,#67001a,#b84c5c); }
+    /* _OperationsViewStyles sizes every page button to 170px - card actions stay compact */
+    .content-wrapper .conveyor-actions .btn { width: auto !important; min-width: 0; min-height: 34px; padding: .35rem .75rem !important; font-size: .85rem; }
+    .badge-online { background: #146c43; }
+    .badge-offline { background: #6c757d; }
+    .state-badge { font-size: .85rem; padding: .35rem .6rem; }
+    .state-Idle, .state-Offline { background:#6c757d; }
+    .state-Running, .state-Manual { background:#0d6efd; }
+    .state-Paused, .state-Stopping { background:#997404; }
+    .state-Completed { background:#146c43; }
+    .state-Fault { background:#b02a37; }
+    .state-ManualReverse, .state-JogForward, .state-JogReverse { background:#6f42c1; }
+    .state-Returning, .state-ReturnStopping { background:#d63384; }
+    .return-box { background: #fdeef6; border: 1px solid #efb3d3; color: #6b1d45; border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; font-weight: 600; font-size: .9rem; }
+    .return-box .ret-count { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    .content-wrapper .return-box .btn { width: auto !important; min-width: 0; margin: 2px; }
+    .damaged-box { display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: #fff7f0; border: 1px solid #f1c9a5; border-radius: 6px; padding: .4rem .75rem; margin: .5rem 0; font-size: .9rem; }
+    .damaged-box .dmg-count { font-size: 1.25rem; font-weight: 700; min-width: 2.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .content-wrapper .damaged-box .btn { width: auto !important; min-width: 2.2rem; min-height: 30px; padding: .15rem .55rem !important; font-weight: 700; }
+    .awaiting-box { background: #fff4d6; border: 1px solid #e0c060; color: #664d03; border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; font-weight: 600; font-size: .9rem; }
+    .content-wrapper .awaiting-box .btn { width: auto !important; min-width: 0; }
+    .resume-hint { background: #e7f1ff; border: 1px solid #b6d4fe; color: #084298; border-radius: 6px; padding: .4rem .75rem; margin: .5rem 0; font-size: .85rem; }
+    .replacement-badge { background: #fd7e14; }
+    .progress { height: 1.4rem; }
+    .conveyor-actions button { margin: 2px; }
+    .fault-text { color: #b02a37; font-weight: 600; }
+    .info-row { font-size: .9rem; color: #444; margin-bottom: .25rem; }
+    .loading-item { background: #fdf5f6; border: 1px solid #f0e0e0; border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; font-size: .88rem; }
+    .loading-item .li-row { display: flex; justify-content: space-between; gap: .5rem; padding: .1rem 0; }
+    .loading-item .li-label { color: #6b4e4e; }
+    .loading-item .li-value { font-weight: 600; color: #2b1a1f; text-align: left; }
+    .stop-countdown { background: #fff4d6; border: 1px solid #e0c060; color: #664d03; border-radius: 6px; padding: .45rem .75rem; margin: .5rem 0; font-weight: 700; text-align: center; }
+    .stop-countdown .cd-time { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin-inline-start: .35rem; }
+</style>
+
+@await Html.PartialAsync("_OperationsViewStyles")
+
+<div class="content-wrapper">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header custom-header d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-sliders" style="font-size:1.5rem;"></i>
+                    <div>
+                        <h3 class="card-title mb-0 fw-bold">التحكم بالسيور</h3>
+                        <small style="color:#ffe6e6;">
+                            سيور التحميل
+                        </small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-light ms-auto" onclick="loadConveyors(); loadOrders();">
+                        <i class="bi bi-arrow-clockwise me-1"></i> تحديث الآن
+                    </button>
+                </div>
+
+                <div class="card-body">
+                    <div id="streamAlert" class="alert alert-warning d-none" role="alert"></div>
+                    <div id="plcOfflineAlert" class="alert alert-danger d-none" role="alert"></div>
+                    <div id="conveyorCards" class="row"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Start Modal -->
+<div class="modal fade" id="StartModal">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#820A01;color:white;">
+                <h5 class="modal-title">بدء تحميل - <span id="startConveyorName"></span></h5>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label><i class="bi bi-receipt"></i> سطر أمر التحميل</label>
+                    <input id="startOrderLine" style="width:100%;" />
+                </div>
+
+                <div id="startLineDetails" class="row g-3 mt-1 d-none">
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-receipt-cutoff"></i> رقم أمر البيع</label>
+                        <input id="startSalesOrder" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-list-ol"></i> رقم البند</label>
+                        <input id="startItemNo" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-truck"></i> رقم السيارة</label>
+                        <input id="startVehicleNo" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-upc-scan"></i> كود الصنف</label>
+                        <input id="startMaterialCode" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label"><i class="bi bi-card-text"></i> اسم الصنف</label>
+                        <input id="startMaterialName" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-box-seam"></i> الكمية الأساسية</label>
+                        <input id="startBaseQty" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-hourglass-bottom"></i> الكمية المتبقية (شيكارة)</label>
+                        <input id="startRemainingQty" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-check2-circle"></i> المتاح للتحميل الآن (شيكارة)</label>
+                        <input id="startAvailableQty" class="form-control" readonly />
+                        <small class="text-muted">عدد شكاير السطر مطروحًا منه ما هو مخصص على جميع السيور</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label"><i class="bi bi-123"></i> عدد الشكاير للتحميل</label>
+                        <input id="startQty" type="number" min="1" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> إلغاء
+                </button>
+                <button class="btn btn-danger" onclick="submitStart()">
+                    <i class="bi bi-play-fill me-1"></i> بدء
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal fade" id="SettingsModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#820A01;color:white;">
+                <h5 class="modal-title">إعدادات السير - <span id="settingsConveyorName"></span></h5>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label><i class="bi bi-speedometer"></i> سرعة السير (سم/ث)</label>
+                    <input id="settingsBeltSpeed" type="number" min="0" max="3276.7" step="0.1" class="form-control" />
+                    <small class="text-muted">0 = وضع النبضة (كل نبضة من الحساس = شيكارة واحدة)</small>
+                </div>
+                <div class="form-group mt-2">
+                    <label><i class="bi bi-hourglass-split"></i> مدة التأخير قبل الإيقاف (ثانية)</label>
+                    <input id="settingsStopDelay" type="number" min="0" class="form-control" />
+                </div>
+                <div class="form-group mt-2">
+                    <label><i class="bi bi-arrows-expand-vertical"></i> أقل مسافة بين الشكاير (سم)</label>
+                    <input id="settingsMinGap" type="number" min="0" max="255" step="1" class="form-control" />
+                    <small class="text-muted">إذا كانت المسافة بين شيكارتين أقل من هذه القيمة يوقف الـ PLC السير (0 - 255 سم)</small>
+                </div>
+
+                <hr class="my-3" />
+                <h6 class="fw-bold mb-2"><i class="bi bi-funnel"></i> فلتر الحساس (ضد اهتزاز القراءة)</h6>
+                <div class="form-group">
+                    <label><i class="bi bi-hourglass"></i> فلتر خلو الحساس (مللي ثانية)</label>
+                    <input id="settingsOffFilter" type="number" min="20" max="2000" step="10" class="form-control" />
+                    <small class="text-muted">يجب أن يظل الحساس خاليًا طوال هذه المدة حتى تُحتسب الشيكارة على أنها مرّت، ويجب أن تكون القيمة أقل من زمن أقل مسافة بين الشكاير (20 - 2000)</small>
+                </div>
+                <div class="form-group mt-2">
+                    <label><i class="bi bi-link-45deg"></i> مدة دمج أجزاء الشيكارة (مللي ثانية)</label>
+                    <input id="settingsMergeWindow" type="number" min="0" max="5000" step="50" class="form-control" />
+                    <small class="text-muted">إذا انقطعت القراءة داخل الشيكارة ثم عادت خلال هذه المدة، يُحتسب الجزآن شيكارة واحدة (0 = إيقاف، حتى 5000)</small>
+                </div>
+                <div class="form-group mt-2">
+                    <label><i class="bi bi-soundwave"></i> تجاهل النبضات الأقصر من (مللي ثانية)</label>
+                    <input id="settingsNoiseMax" type="number" min="0" max="2000" step="10" class="form-control" />
+                    <small class="text-muted">تُتجاهل أي قراءة أقصر من هذه القيمة (فلا تُحتسب ولا تسبب عطلًا)، ويجب أن تكون أقل من زمن مرور أقصر شيكارة</small>
+                </div>
+
+                <hr class="my-3" />
+                <h6 class="fw-bold mb-2"><i class="bi bi-arrow-left-right"></i> التشغيل العكسي والتحريك</h6>
+                <div class="form-group">
+                    <label><i class="bi bi-stopwatch"></i> أقصى مدة للتشغيل العكسي / التحريك (ثانية)</label>
+                    <input id="settingsJogMax" type="number" min="0" max="600" step="1" class="form-control" />
+                    <small class="text-muted">يتوقف السير تلقائيًا بعد هذه المدة (0 = بدون حد، حتى 600). التشغيل العكسي والتحريك يحرّكان السير فقط ولا يغيّران العدّاد.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> إلغاء
+                </button>
+                <button class="btn btn-danger" onclick="saveSettings()">
+                    <i class="bi bi-check-circle me-1"></i> حفظ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Damaged bags confirmation Modal -->
+<div class="modal fade" id="DamageModal" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#820A01;color:white;">
+                <h5 class="modal-title">تأكيد الشكاير التالفة - <span id="damageConveyorName"></span></h5>
+            </div>
+            <div class="modal-body">
+                <div id="damageRunInfo" class="loading-item"></div>
+                <div class="form-group">
+                    <label><i class="bi bi-bag-x"></i> عدد الشكاير التالفة</label>
+                    <input id="damageQty" type="number" min="0" step="1" class="form-control" oninput="updateDamageForm()" />
+                    <small class="text-muted">هذا هو العدد المسجَّل أثناء التحميل - يُرجى التحقق منه وتعديله إذا لم يكن صحيحًا.</small>
+                </div>
+                <div id="damageReasonGroup">
+                    <div class="form-group mt-2">
+                        <label><i class="bi bi-list-check"></i> سبب التلف <span class="text-danger">*</span></label>
+                        <select id="damageReason" class="form-select" onchange="updateDamageForm()"></select>
+                    </div>
+                    <div class="form-group mt-2">
+                        <label><i class="bi bi-pencil"></i> ملاحظة <span id="damageNoteRequired" class="text-danger d-none">*</span></label>
+                        <textarea id="damageNote" class="form-control" rows="2" maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div id="damageOutcome" class="alert mt-3 mb-0"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-clock me-1"></i> لاحقًا
+                </button>
+                <button class="btn btn-danger" onclick="submitDamageConfirm()">
+                    <i class="bi bi-check-circle me-1"></i> تأكيد
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+
+    <script>
+
+        // Everything below calls AlEmanWMSAPI's own /api/Conveyors/* endpoints, which relay to
+        // PlcMotorApi server-side - this page never talks to PlcMotorApi directly. Every response
+        // is { responseStatus: { isSuccess, statusMessage, errorMessage }, data } (same shape as the
+        // handheld endpoints), except /Stream: a Server-Sent Events stream that pushes each
+        // conveyor's status the moment it changes, so nothing here polls.
+        var ordersTimer = null;
+        var countdownTimer = null;
+        var watchdogTimer = null;
+        var orderLines = [];
+        var currentConveyorId = null;
+        var lineByRunId = {};      // runId -> goodsReceiptLineId, for runs started from this page
+        var stopDelaySec = {};     // conveyorId -> configured stop delay (seconds)
+        var stopDelayRequested = {};
+        var stoppingSince = {};    // conveyorId -> time the page first saw it in Stopping
+        var conveyorsById = {};    // conveyorId -> latest status
+        var conveyorOrder = [];    // conveyorIds in the order the API lists them
+        var ordersRefreshTimer = null;
+        var damageReasons = [];    // [{ code, text }] - the fixed list from the API
+        var promptedRuns = {};     // runId -> true once the confirmation was offered on this page
+        var damageModal = { conveyorId: null, runId: null, runStatus: null, loadedQty: 0 };
+        var ACTIVE_RUN_STATUSES = ["Pending", "Running", "Paused", "Stopping", "Fault"];
+        var MOVING_MANUAL_STATES = ["Manual", "ManualReverse", "JogForward", "JogReverse"];
+        var RETURN_STATES = ["Returning", "ReturnStopping"];
+
+        var STREAM_SILENCE_MS = 35000;              // the server pings every 15 s; this long with nothing = dead
+        var STREAM_RETRY_MS = [1000, 2000, 5000, 10000];
+        var streams = [];          // the open live-update streams (conveyor status, loading orders)
+        var ordersById = {};       // goodsReceiptId -> latest LoadingOrderDto
+
+        // Arabic names of a line's loading status (LoadingStatus from the API).
+        var LINE_STATUS_LABELS = {
+            NotStarted: "لم يبدأ", Loading: "جاري التحميل", Paused: "متوقف مؤقتًا", Fault: "عطل",
+            AwaitingDamageConfirmation: "في انتظار تأكيد التالف", AwaitingReplacement: "في انتظار تحميل البديل",
+            PartiallyLoaded: "تحميل جزئي", Loaded: "تم التحميل"
+        };
+
+        // The run on the card ended but still keeps the conveyor: damage to confirm, or the damaged
+        // bags (set aside by hand) to load again or skip. The conveyor takes no new order meanwhile.
+        function holdsConveyor(c) {
+            return !!c.awaitingDamageConfirmation || !!c.awaitingReplacement;
+        }
+
+        $(document).ready(function () {
+            initStartCombo();
+            loadDamageReasons();
+            loadOrders();
+            loadConveyors();
+            openStream("/api/Conveyors/Stream", onConveyorMessage);
+            // Orders started, paused, counted or finished from any device (web or handheld) arrive here at once.
+            openStream("/api/Conveyors/LoadingOrdersStream", onOrdersMessage);
+            countdownTimer = setInterval(updateCountdowns, 250);
+            watchdogTimer = setInterval(checkStreamsAlive, 5000);
+        });
+
+        $(window).on("beforeunload", function () {
+            streams.forEach(function (s) {
+                s.stopped = true;
+                if (s.controller) s.controller.abort();
+            });
+            [ordersTimer, countdownTimer, watchdogTimer].forEach(function (t) { if (t) clearInterval(t); });
+        });
+
+        // ---- data loading ----
+
+        function loadConveyors() {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/GetConveyors",
+                method: "GET",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (isOk(res)) {
+                        conveyorsById = {};
+                        conveyorOrder = [];
+                        (res.data || []).forEach(storeConveyor);
+                        renderConveyors();
+                        conveyorOrder.forEach(function (id) { maybePromptDamage(conveyorsById[id]); });
+                    } else {
+                        $("#plcOfflineAlert").removeClass("d-none").text(resMessage(res, "تعذّر تحميل حالة السيور"));
+                    }
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function storeConveyor(c) {
+            if (!conveyorsById[c.conveyorId]) conveyorOrder.push(c.conveyorId);
+            conveyorsById[c.conveyorId] = c;
+            loadStopDelay(c.conveyorId);
+        }
+
+        // The PLC doesn't report how long a conveyor has been stopping, so the countdown runs
+        // from each conveyor's configured stop delay, starting when this page sees it in Stopping.
+        function loadStopDelay(conveyorId) {
+            if (stopDelayRequested[conveyorId]) return;
+            stopDelayRequested[conveyorId] = true;
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/GetConveyorSettings/" + conveyorId,
+                method: "GET",
+                headers: authHeaders(),
+                success: function (res) { if (isOk(res) && res.data) stopDelaySec[conveyorId] = res.data.stopDelaySec; }
+            });
+        }
+
+        // ---- live updates (SSE over fetch - EventSource can't send the Authorization header) ----
+
+        function openStream(path, onMessage) {
+            var s = { path: path, onMessage: onMessage, controller: null, lastSeen: 0, retry: 0, stopped: false, down: false, error: null };
+            streams.push(s);
+            connectStream(s);
+            return s;
+        }
+
+        function connectStream(s) {
+            if (s.stopped) return;
+            var controller = new AbortController();
+            s.controller = controller;
+            s.lastSeen = Date.now();
+
+            fetch(window.__API_BASE__ + s.path, { headers: authHeaders(), signal: controller.signal, cache: "no-store" })
+                .then(function (response) {
+                    var type = response.headers.get("Content-Type") || "";
+                    if (!response.ok || type.indexOf("text/event-stream") === -1) {
+                        // Couldn't open it - the body is a normal JSON error response.
+                        return response.json().catch(function () { return null; }).then(function (body) {
+                            // Retrying won't help an expired session or a missing permission.
+                            if (response.status === 401 || response.status === 403) s.stopped = true;
+                            throw new Error(resMessage(body, "تعذّر فتح التحديث المباشر"));
+                        });
+                    }
+                    s.retry = 0;
+                    s.down = false;
+                    updateStreamAlert();
+                    return readStream(s, response.body.getReader());
+                })
+                .catch(function (err) {
+                    if (!controller.signal.aborted) console.warn("Stream " + s.path + ":", err.message);
+                    if (s.stopped && !controller.signal.aborted) {
+                        s.error = err.message || "انتهت الجلسة - سجّل الدخول مرة أخرى";
+                        updateStreamAlert();
+                    }
+                })
+                .finally(function () {
+                    if (s.controller === controller) s.controller = null;
+                    scheduleReconnect(s);
+                });
+        }
+
+        function scheduleReconnect(s) {
+            if (s.stopped) return;
+            var delay = STREAM_RETRY_MS[Math.min(s.retry, STREAM_RETRY_MS.length - 1)];
+            s.retry++;
+            s.down = true;
+            updateStreamAlert();
+            setTimeout(function () { connectStream(s); }, delay);
+        }
+
+        function updateStreamAlert() {
+            var failed = streams.find(function (s) { return s.stopped && s.error; });
+            var down = streams.some(function (s) { return s.down && !s.stopped; });
+            var alert = $("#streamAlert");
+            if (failed) alert.removeClass("d-none").text(failed.error);
+            else if (down) alert.removeClass("d-none").text("انقطع التحديث المباشر - جاري إعادة الاتصال...");
+            else alert.addClass("d-none");
+        }
+
+        function checkStreamsAlive() {
+            streams.forEach(function (s) {
+                if (s.controller && Date.now() - s.lastSeen > STREAM_SILENCE_MS)
+                    s.controller.abort();   // its .finally() reconnects
+            });
+        }
+
+        function readStream(s, reader) {
+            var decoder = new TextDecoder();
+            var buffer = "";
+            function pump() {
+                return reader.read().then(function (chunk) {
+                    if (chunk.done) return;       // server ended the stream - .finally() reconnects
+                    s.lastSeen = Date.now();
+                    buffer += decoder.decode(chunk.value, { stream: true }).replace(/\r/g, "");
+                    var sep;
+                    while ((sep = buffer.indexOf("\n\n")) !== -1) {
+                        handleStreamEvent(s, buffer.slice(0, sep));
+                        buffer = buffer.slice(sep + 2);
+                    }
+                    return pump();
+                });
+            }
+            return pump();
+        }
+
+        function handleStreamEvent(s, block) {
+            var data = block.split("\n")
+                .filter(function (l) { return l.indexOf("data:") === 0; })
+                .map(function (l) { return l.slice(5).replace(/^ /, ""); })
+                .join("\n");
+            if (!data) return;                    // ":ping" / ":connected" comments
+
+            var msg;
+            try { msg = JSON.parse(data); } catch (e) { return; }
+            s.onMessage(msg);
+        }
+
+        function onConveyorMessage(msg) {
+            if (msg.type === "conveyorStatus" && msg.conveyor) {
+                storeConveyor(msg.conveyor);
+                renderConveyors();
+                maybePromptDamage(msg.conveyor);
+            }
+            // "loadingRun": the orders stream brings the changed order itself.
+            // "plcConnection" needs nothing here - each affected conveyor also arrives as Offline.
+        }
+
+        // The whole list on connect, then each order that changed or left the list.
+        function onOrdersMessage(msg) {
+            if (msg.type === "loadingOrders") {
+                setOrders(msg.orders || []);
+            } else if (msg.type === "loadingOrder" && msg.order) {
+                ordersById[msg.order.goodsReceiptId] = msg.order;
+                rebuildOrderLines();
+            } else if (msg.type === "loadingOrderRemoved") {
+                delete ordersById[msg.goodsReceiptId];
+                rebuildOrderLines();
+            }
+        }
+
+        // Kept for the moments a change must show before its stream message arrives.
+        function scheduleOrdersRefresh() {
+            if (ordersRefreshTimer) return;
+            ordersRefreshTimer = setTimeout(function () { ordersRefreshTimer = null; loadOrders(); }, 1000);
+        }
+
+        function loadOrders() {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/GetLoadingOrders",
+                method: "GET",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "تعذّر تحميل أوامر التحميل"), "error"); return; }
+                    setOrders(res.data || []);
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function setOrders(orders) {
+            ordersById = {};
+            orders.forEach(function (o) { ordersById[o.goodsReceiptId] = o; });
+            rebuildOrderLines();
+        }
+
+        // Newest order first, lines in the API's order - same as GET /api/loading-orders.
+        function rebuildOrderLines() {
+            var orders = Object.keys(ordersById).map(function (id) { return ordersById[id]; })
+                .sort(function (a, b) {
+                    var t = new Date(b.createdAt) - new Date(a.createdAt);
+                    return t !== 0 ? t : a.goodsReceiptId - b.goodsReceiptId;
+                });
+
+            orderLines = [];
+            orders.forEach(function (o) {
+                (o.lines || []).forEach(function (l) {
+                    orderLines.push({
+                        goodsReceiptLineId: l.goodsReceiptLineId,
+                        receiptNo: o.receiptNo,
+                        salesOrder: l.salesOrder,
+                        salesOrderItem: l.salesOrderItem,
+                        materialCode: l.materialCode,
+                        materialName: l.materialDescription || l.itemText || "",
+                        baseQty: formatQty(l.quantity, l.uom),
+                        remainingBags: l.remainingSuggestedBags,
+                        remainingText: l.remainingSuggestedBags != null ? String(l.remainingSuggestedBags) : "—",
+                        availableBags: l.availableBags,
+                        availableText: l.availableBags != null ? String(l.availableBags) : "—",
+                        vehicleNo: o.carNo || "",
+                        hasBagType: !!l.bagLengthMm,
+                        loadingStatus: l.loadingStatus,
+                        statusText: LINE_STATUS_LABELS[l.loadingStatus] || l.loadingStatus || "",
+                        activeConveyorId: l.activeConveyorId
+                    });
+                });
+            });
+
+            // Don't swap the list under an operator who is picking from it.
+            if (!$("#StartModal").hasClass("show")) setStartComboData();
+            renderConveyors();   // the cards show each line's remaining bags
+        }
+
+        // Arabic unit names so the text reads correctly right-to-left ("1 TO" renders as "TO 1").
+        var UOM_LABELS = { TO: "طن", TON: "طن", KG: "كجم" };
+
+        function formatQty(qty, uom) {
+            if (qty == null) return "";
+            var unit = uom ? (UOM_LABELS[uom.trim().toUpperCase()] || uom) : "";
+            return Number(qty).toLocaleString("en-US", { maximumFractionDigits: 3 }) + (unit ? " " + unit : "");
+        }
+
+        // ---- rendering ----
+
+        function renderConveyors() {
+            $("#plcOfflineAlert").addClass("d-none");
+            var container = $("#conveyorCards");
+            container.empty();
+
+            conveyorOrder.map(function (id) { return conveyorsById[id]; }).forEach(function (c) {
+                if (c.online && c.state === "Stopping") {
+                    if (!stoppingSince[c.conveyorId]) stoppingSince[c.conveyorId] = Date.now();
+                } else {
+                    delete stoppingSince[c.conveyorId];
+                }
+                container.append(buildCard(c));
+            });
+
+            updateCountdowns();
+        }
+
+        // The order line a conveyor is loading: exact match for runs started from this page,
+        // otherwise matched by sales order + item + material.
+        function findRunLine(c) {
+            if (!c.salesOrder) return null;
+            var lineId = c.runId && lineByRunId[c.runId];
+            if (lineId) {
+                var exact = orderLines.find(function (l) { return l.goodsReceiptLineId === lineId; });
+                if (exact) return exact;
+            }
+            return orderLines.find(function (l) {
+                return l.salesOrder === c.salesOrder && l.salesOrderItem === c.salesOrderItem && l.materialCode === c.materialCode;
+            }) || null;
+        }
+
+        function buildLoadingItemHtml(c) {
+            if (!c.salesOrder) return "";
+            var line = findRunLine(c) || {};
+            var row = function (label, value) {
+                return '<div class="li-row"><span class="li-label">' + label + '</span><span class="li-value">' + escapeHtml(value == null || value === "" ? "—" : String(value)) + '</span></div>';
+            };
+            return '<div class="loading-item">' +
+                row("أمر البيع", c.salesOrder) +
+                row("البند", c.salesOrderItem) +
+                row("كود الصنف", c.materialCode) +
+                row("اسم الصنف", line.materialName) +
+                row("الكمية الأساسية", line.baseQty) +
+                row("المتبقي (شيكارة)", line.remainingText) +
+                row("المتاح على السيور (شيكارة)", line.availableText) +
+                row("رقم السيارة", line.vehicleNo) +
+                '</div>';
+        }
+
+        function buildCountdownHtml(c) {
+            if (!stoppingSince[c.conveyorId]) return "";
+            return '<div class="stop-countdown" data-countdown="' + escapeHtml(c.conveyorId) + '">' +
+                '<i class="bi bi-stopwatch"></i> اكتمل التحميل - سيتوقف السير بعد <span class="cd-time">--:--</span></div>';
+        }
+
+        function updateCountdowns() {
+            $("[data-countdown]").each(function () {
+                var id = $(this).attr("data-countdown");
+                var delay = stopDelaySec[id];
+                var since = stoppingSince[id];
+                if (delay == null || !since) return;
+                var remaining = Math.max(0, Math.ceil(delay - (Date.now() - since) / 1000));
+                var mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+                var ss = String(remaining % 60).padStart(2, "0");
+                $(this).find(".cd-time").text(mm + ":" + ss);
+            });
+        }
+
+        function buildCard(c) {
+            var pct = c.targetQty > 0 ? Math.min(100, Math.round((c.loadedQty / c.targetQty) * 100)) : 0;
+            var stateClass = c.online ? "state-" + c.state : "state-Offline";
+            var onlineBadge = c.online
+                ? '<span class="badge badge-online">متصل</span>'
+                : '<span class="badge badge-offline">غير متصل</span>';
+            var replacementBadge = c.parentRunId ? ' <span class="badge replacement-badge">شكاير بديلة</span>' : '';
+
+            var faultHtml = (c.faultCode && c.faultCode !== 0)
+                ? '<div class="fault-text"><i class="bi bi-exclamation-triangle-fill"></i> عطل ' + c.faultCode + ': ' + (c.faultText || "") + '</div>'
+                : '';
+
+            var orderHtml = buildLoadingItemHtml(c);
+            var countdownHtml = buildCountdownHtml(c);
+            var damagedHtml = buildDamagedHtml(c);
+
+            var paused = c.state === "Paused";
+            var canStart = c.online && (c.state === "Idle" || c.state === "Completed") && !holdsConveyor(c);
+            // From Idle/Completed: a manual run with no order. From Paused: jogs the paused run. Neither changes the count.
+            var canManual = c.online && (c.state === "Idle" || c.state === "Completed" || paused);
+            var canPause = c.online && c.state === "Running";
+            var canResume = c.online && paused;
+            var canStop = c.online && ["Running", "Paused", "Stopping"].concat(MOVING_MANUAL_STATES, RETURN_STATES).includes(c.state);
+            var canResetFault = c.online && c.state === "Fault";
+            var canManualStop = c.online && MOVING_MANUAL_STATES.includes(c.state);
+            var fwdLabel = paused ? "تحريك للأمام" : "تشغيل يدوي";
+            var revLabel = paused ? "تحريك للخلف" : "تشغيل عكسي";
+            var motorText = c.motorRunning ? "يعمل للأمام" : (c.reverseRunning ? "يعمل عكسيًا" : "متوقف");
+            var returning = RETURN_STATES.includes(c.state);
+            // During the return the PLC's progress is the return, shown in the return box.
+            var progressText = returning ? (c.loadedQty + " من " + c.targetQty + " (العملية)") : (c.loadedQty + " من " + c.targetQty);
+
+            var resumeHint = paused && c.runId && !c.faultCode
+                ? '<div class="resume-hint"><i class="bi bi-info-circle"></i> التحميل متوقف مؤقتًا على نفس الأمر - اضغط "استكمال" للمتابعة. "تحريك للأمام / للخلف" يحرّك السير فقط ولا يغيّر العدّاد.</div>'
+                : '';
+            var jogHint = (c.state === "JogForward" || c.state === "JogReverse")
+                ? '<div class="resume-hint"><i class="bi bi-arrow-left-right"></i> جارٍ تحريك السير - اضغط "إيقاف يدوي" للرجوع للتحميل المتوقف.</div>'
+                : '';
+
+            var id = escapeHtml(c.conveyorId);
+            var name = escapeHtml(c.name);
+            var html = $('<div class="col-md-6 col-xl-4"></div>');
+            html.append(`
+                <div class="card conveyor-card">
+                    <div class="card-header custom-headerd">
+                        <span class="conveyor-name"><i class="bi bi-gear-wide-connected me-1"></i> ${name}</span>
+                        <span>${onlineBadge}${replacementBadge} <span class="badge state-badge ${stateClass}">${escapeHtml(c.state)}</span></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row"><i class="bi bi-gear-fill"></i> المحرك: ${motorText}</div>
+                        <div class="info-row"><i class="bi bi-broadcast"></i> الحساس: ${c.sensorBlocked ? "محجوب" : "خالٍ"} &nbsp; | &nbsp; التحكم عن بُعد: ${c.remoteEnabled ? "مفعّل" : "غير مفعّل"}</div>
+                        ${orderHtml}
+                        <div class="progress my-2">
+                            <div class="progress-bar" role="progressbar" style="width:${pct}%">${progressText}</div>
+                        </div>
+                        ${countdownHtml}
+                        ${damagedHtml}
+                        ${faultHtml}
+                        ${resumeHint}
+                        ${jogHint}
+                        <div class="conveyor-actions mt-2">
+                            <button class="btn btn-sm btn-success" ${canStart ? "" : "disabled"} onclick="openStart('${id}','${name}')"><i class="bi bi-play-fill"></i> بدء</button>
+                            <button class="btn btn-sm btn-warning" ${canPause ? "" : "disabled"} onclick="doAction('${id}','PauseConveyor')"><i class="bi bi-pause-fill"></i> إيقاف مؤقت</button>
+                            <button class="btn btn-sm btn-info" ${canResume ? "" : "disabled"} onclick="doAction('${id}','ResumeConveyor')"><i class="bi bi-play-circle"></i> استكمال</button>
+                            <button class="btn btn-sm btn-danger" ${canStop ? "" : "disabled"} onclick="doAction('${id}','StopConveyor')"><i class="bi bi-stop-fill"></i> إيقاف</button>
+                            <button class="btn btn-sm btn-outline-danger" ${canResetFault ? "" : "disabled"} onclick="doAction('${id}','ResetConveyorFault')"><i class="bi bi-arrow-counterclockwise"></i> إعادة ضبط العطل</button>
+                        </div>
+                        <div class="conveyor-actions">
+                            <button class="btn btn-sm btn-outline-success" ${canManual ? "" : "disabled"} onclick="doAction('${id}','ManualStartConveyor')"><i class="bi bi-arrow-left-circle"></i> ${fwdLabel}</button>
+                            <button class="btn btn-sm btn-outline-primary" ${canManual ? "" : "disabled"} onclick="doAction('${id}','ManualReverseConveyor')"><i class="bi bi-arrow-right-circle"></i> ${revLabel}</button>
+                            <button class="btn btn-sm btn-outline-secondary" ${canManualStop ? "" : "disabled"} onclick="doAction('${id}','ManualStopConveyor')"><i class="bi bi-hand-index-thumb-fill"></i> إيقاف يدوي</button>
+                            <button class="btn btn-sm btn-outline-dark" onclick="openSettings('${id}','${name}')"><i class="bi bi-sliders"></i> إعدادات</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            return html;
+        }
+
+        // The damaged-bag counter while a run is active, the confirmation prompt once it ended, then
+        // the replacement of the damaged bags, which the operator set aside by hand.
+        function buildDamagedHtml(c) {
+            if (!c.runId) return "";
+            var id = escapeHtml(c.conveyorId);
+            var runId = escapeHtml(c.runId);
+            if (c.awaitingDamageConfirmation) {
+                return '<div class="awaiting-box"><i class="bi bi-exclamation-triangle-fill"></i> انتهت العملية - يجب تأكيد عدد الشكاير التالفة (' + (c.damagedQty || 0) + ') قبل أي تحميل جديد على هذا السير.' +
+                    '<div class="mt-2"><button class="btn btn-sm btn-warning" onclick="openDamageConfirm(\'' + id + '\')"><i class="bi bi-check2-square"></i> تأكيد الشكاير التالفة</button></div></div>';
+            }
+            if (c.awaitingReplacement) {
+                var canReload = c.online && (c.state === "Idle" || c.state === "Completed");
+                var setAside = c.returnedQty || 0;
+                return '<div class="return-box"><i class="bi bi-bag-x"></i> وُضعت ' + setAside + ' شيكارة تالفة جانبًا وخُصمت من الشاحنة - يُرجى تحميل البديل بالعدد نفسه على هذا السير، أو تخطّي التحميل، قبل أي أمر آخر على هذا السير.' +
+                    '<div class="mt-2">' +
+                    '<button class="btn btn-sm btn-success" ' + (canReload ? "" : "disabled") + ' onclick="runAction(\'' + runId + '\',\'StartReplacement\')"><i class="bi bi-play-fill"></i> تحميل الشكاير البديلة (' + setAside + ')</button>' +
+                    '<button class="btn btn-sm btn-outline-secondary" onclick="skipReplacement(\'' + runId + '\',' + setAside + ')"><i class="bi bi-skip-forward"></i> تخطّي التحميل</button>' +
+                    '</div></div>';
+            }
+            if (ACTIVE_RUN_STATUSES.indexOf(c.runStatus) === -1) return "";
+            var dmg = c.damagedQty || 0;
+            return '<div class="damaged-box"><span><i class="bi bi-bag-x"></i> شكاير تالفة</span>' +
+                '<span class="d-flex align-items-center gap-1">' +
+                '<button class="btn btn-sm btn-outline-secondary" ' + (dmg > 0 ? "" : "disabled") + ' onclick="changeDamaged(\'' + runId + '\',\'DecrementDamagedBags\')" title="تقليل">−</button>' +
+                '<span class="dmg-count">' + dmg + '</span>' +
+                '<button class="btn btn-sm btn-outline-danger" ' + (dmg < (c.loadedQty || 0) ? "" : "disabled") + ' onclick="changeDamaged(\'' + runId + '\',\'IncrementDamagedBags\')" title="زيادة">+</button>' +
+                '</span></div>';
+        }
+
+        function escapeHtml(s) { return $("<div>").text(s || "").html(); }
+
+        // ---- actions ----
+
+        function doAction(conveyorId, action) {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/" + action + "/" + conveyorId,
+                method: "POST",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (isOk(res)) { showToast(resMessage(res, "تم التنفيذ بنجاح"), "success"); loadConveyors(); }
+                    else showToast(resMessage(res, "حدث خطأ"), "error");
+                },
+                error: handleAjaxError
+            });
+        }
+
+        // ---- replacements of the damaged bags (by run) ----
+
+        function runAction(runId, action) {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/" + action + "/" + encodeURIComponent(runId),
+                method: "POST",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "حدث خطأ"), "error"); return; }
+                    var run = res.data || {};
+                    // A replacement loads the same order line as the run it replaces.
+                    if (action === "StartReplacement" && run.runId && lineByRunId[runId]) lineByRunId[run.runId] = lineByRunId[runId];
+                    showToast(resMessage(res, "تم التنفيذ بنجاح"), "success");
+                    loadConveyors();
+                    scheduleOrdersRefresh();
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function skipReplacement(runId, qty) {
+            Swal.fire({
+                icon: "warning",
+                title: "تخطّي تحميل الشكاير البديلة؟",
+                text: "ستظل الـ " + qty + " شيكارة التالفة مخصومة من الشاحنة، ولن يُحمَّل بديلها على هذا السير. يمكن تحميلها لاحقًا ضمن سطر الأمر على أي سير.",
+                showCancelButton: true, confirmButtonText: "تخطّي", cancelButtonText: "رجوع"
+            }).then(function (r) { if (r.isConfirmed) runAction(runId, "SkipReplacement"); });
+        }
+
+        // ---- start modal ----
+
+        function initStartCombo() {
+            $("#startOrderLine").kendoMultiColumnComboBox({
+                dataTextField: "salesOrder",
+                dataValueField: "goodsReceiptLineId",
+                placeholder: "اختر سطر أمر التحميل",
+                filter: "contains",
+                filterFields: ["receiptNo", "salesOrder", "salesOrderItem", "materialCode", "materialName"],
+                columns: [
+                    { field: "receiptNo", title: "رقم الإيصال", width: "15%" },
+                    { field: "salesOrder", title: "أمر البيع", width: "13%" },
+                    { field: "salesOrderItem", title: "البند", width: "8%" },
+                    { field: "materialCode", title: "كود الصنف", width: "10%" },
+                    { field: "materialName", title: "اسم الصنف", width: "20%" },
+                    { field: "baseQty", title: "الكمية الأساسية", width: "10%" },
+                    { field: "remainingText", title: "المتبقي (شيكارة)", width: "10%" },
+                    { field: "availableText", title: "المتاح", width: "7%" },
+                    { field: "statusText", title: "الحالة", width: "12%" }
+                ],
+                dataSource: { data: [] },
+                height: 320,
+
+                open: function () {
+                    const combo = this;
+                    const width = combo.wrapper.outerWidth();
+
+                    combo.popup.element
+                        .width(width)
+                        .find(".k-list-scroller")
+                        .css("overflow-x", "hidden");
+                },
+
+                noDataTemplate: "لا توجد أوامر تحميل",
+                change: onStartLineChange
+            });
+        }
+
+        function setStartComboData() {
+            var combo = $("#startOrderLine").data("kendoMultiColumnComboBox");
+            if (combo) combo.setDataSource(new kendo.data.DataSource({ data: orderLines }));
+        }
+
+        function onStartLineChange() {
+            var item = this.dataItem();
+            if (!item) { $("#startLineDetails").addClass("d-none"); return; }
+
+            if (!item.hasBagType) {
+                showToast("الصنف " + item.materialCode + " ليس له نوع شيكارة مسجَّل - يُرجى تسجيله أولًا من صفحة أنواع الشكاير", "warning");
+                this.value(null);
+                $("#startLineDetails").addClass("d-none");
+                return;
+            }
+
+            $("#startSalesOrder").val(item.salesOrder);
+            $("#startItemNo").val(item.salesOrderItem);
+            $("#startVehicleNo").val(item.vehicleNo);
+            $("#startMaterialCode").val(item.materialCode);
+            $("#startMaterialName").val(item.materialName);
+            $("#startBaseQty").val(item.baseQty);
+            if (item.availableBags == null) {
+                showToast("تعذّر حساب عدد شكاير هذا السطر - يجب تسجيل وزن الشيكارة للصنف، وأن تكون كمية الأمر بالطن أو الكيلوجرام", "warning");
+                this.value(null);
+                $("#startLineDetails").addClass("d-none");
+                return;
+            }
+            if (item.availableBags <= 0) {
+                showToast("جميع شكاير هذا السطر مخصصة بالفعل على السيور - لا توجد شكاير متاحة للتحميل حاليًا", "warning");
+                this.value(null);
+                $("#startLineDetails").addClass("d-none");
+                return;
+            }
+
+            $("#startRemainingQty").val(item.remainingText);
+            $("#startAvailableQty").val(item.availableText);
+            $("#startQty").attr("max", item.availableBags).val(item.availableBags);
+            $("#startLineDetails").removeClass("d-none");
+        }
+
+        function openStart(conveyorId, name) {
+            currentConveyorId = conveyorId;
+            $("#startConveyorName").text(name);
+            setStartComboData();
+            $("#startOrderLine").data("kendoMultiColumnComboBox").value(null);
+            $("#startLineDetails").addClass("d-none");
+            $("#startQty").val("");
+            $("#StartModal").modal("show");
+        }
+
+        function submitStart() {
+            var item = $("#startOrderLine").data("kendoMultiColumnComboBox").dataItem();
+            var qty = parseInt($("#startQty").val(), 10);
+            if (!item) { showToast("اختر سطر أمر التحميل", "warning"); return; }
+            if (!qty || qty < 1) { showToast("أدخل عدد شكاير صحيح", "warning"); return; }
+            if (item.availableBags != null && qty > item.availableBags) {
+                showToast("المتاح للتحميل من هذا السطر " + item.availableBags + " شيكارة فقط", "warning");
+                return;
+            }
+
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/StartConveyor/" + currentConveyorId,
+                method: "POST",
+                headers: authHeaders(),
+                contentType: "application/json",
+                data: JSON.stringify({ goodsReceiptLineId: item.goodsReceiptLineId, qty: qty }),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "تعذّر بدء العملية"), "error"); return; }
+                    if (res.data && res.data.runId) lineByRunId[res.data.runId] = item.goodsReceiptLineId;
+                    $("#StartModal").modal("hide");
+                    showToast(resMessage(res, "بدأت العملية"), "success");
+                    loadConveyors();
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function openSettings(conveyorId, name) {
+            currentConveyorId = conveyorId;
+            $("#settingsConveyorName").text(name);
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/GetConveyorSettings/" + conveyorId,
+                method: "GET",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "تعذّر تحميل الإعدادات"), "error"); return; }
+                    // The API works in mm; the user only ever sees cm.
+                    $("#settingsBeltSpeed").val((res.data.beltSpeedMmPerSec || 0) / 10);
+                    $("#settingsStopDelay").val(res.data.stopDelaySec);
+                    // PLC keeps the gap in whole cm, so show it in cm
+                    $("#settingsMinGap").val(Math.ceil((res.data.minGapMm || 0) / 10));
+                    $("#settingsOffFilter").val(res.data.sensorOffFilterMs);
+                    $("#settingsMergeWindow").val(res.data.mergeWindowMs);
+                    $("#settingsNoiseMax").val(res.data.noiseMaxMs);
+                    $("#settingsJogMax").val(res.data.jogMaxRunSec);
+                    $("#SettingsModal").modal("show");
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function saveSettings() {
+            var conveyorId = currentConveyorId;
+            var stopDelay = parseInt($("#settingsStopDelay").val(), 10) || 0;
+            var minGapCm = parseInt($("#settingsMinGap").val(), 10);
+            if (isNaN(minGapCm) || minGapCm < 0 || minGapCm > 255) {
+                showToast("يجب أن تكون أقل مسافة بين الشكاير من 0 إلى 255 سم", "error");
+                return;
+            }
+            var tuning = {
+                sensorOffFilterMs: readInt("#settingsOffFilter", 20, 2000, "يجب أن يكون فلتر خلو الحساس بين 20 و 2000 مللي ثانية"),
+                mergeWindowMs: readInt("#settingsMergeWindow", 0, 5000, "يجب أن تكون مدة دمج أجزاء الشيكارة بين 0 و 5000 مللي ثانية"),
+                noiseMaxMs: readInt("#settingsNoiseMax", 0, 2000, "يجب أن يكون حد تجاهل النبضات بين 0 و 2000 مللي ثانية"),
+                jogMaxRunSec: readInt("#settingsJogMax", 0, 600, "يجب أن تكون أقصى مدة للتشغيل العكسي بين 0 و 600 ثانية")
+            };
+            if (Object.keys(tuning).some(function (k) { return tuning[k] === undefined; })) return;
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/UpdateConveyorSettings/" + conveyorId,
+                method: "PUT",
+                headers: authHeaders(),
+                contentType: "application/json",
+                data: JSON.stringify({
+                    beltSpeedMmPerSec: Math.round((parseFloat($("#settingsBeltSpeed").val()) || 0) * 10),
+                    stopDelaySec: stopDelay,
+                    minGapMm: minGapCm * 10,
+                    sensorOffFilterMs: tuning.sensorOffFilterMs,
+                    mergeWindowMs: tuning.mergeWindowMs,
+                    noiseMaxMs: tuning.noiseMaxMs,
+                    jogMaxRunSec: tuning.jogMaxRunSec
+                }),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "تعذّر حفظ الإعدادات"), "error"); return; }
+                    stopDelaySec[conveyorId] = stopDelay;
+                    $("#SettingsModal").modal("hide");
+                    showToast(resMessage(res, "تم حفظ الإعدادات"), "success");
+                },
+                error: handleAjaxError
+            });
+        }
+
+        // An integer field in [min, max]; shows the message and returns undefined otherwise.
+        function readInt(selector, min, max, message) {
+            var v = parseInt($(selector).val(), 10);
+            if (isNaN(v) || v < min || v > max) { showToast(message, "error"); return undefined; }
+            return v;
+        }
+
+        // ---- damaged bags ----
+
+        function loadDamageReasons() {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/GetDamageReasons",
+                method: "GET",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (!isOk(res)) return;
+                    damageReasons = res.data || [];
+                    var options = '<option value="">اختر السبب</option>' + damageReasons.map(function (r) {
+                        return '<option value="' + escapeHtml(r.code) + '">' + escapeHtml(r.text) + '</option>';
+                    }).join("");
+                    $("#damageReason").html(options);
+                }
+            });
+        }
+
+        function changeDamaged(runId, action) {
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/" + action + "/" + encodeURIComponent(runId),
+                method: "POST",
+                headers: authHeaders(),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "حدث خطأ"), "error"); return; }
+                    // The stream brings the new count to every screen; refresh here too in case it is down.
+                    var run = res.data || {};
+                    var c = conveyorsById[run.conveyorId];
+                    if (c && c.runId === run.runId) { c.damagedQty = run.damagedQty; renderConveyors(); }
+                },
+                error: handleAjaxError
+            });
+        }
+
+        // The end of a run asks for the damaged-bag confirmation once per page; the card keeps a
+        // button for it. A confirmation done elsewhere (another screen, the handheld) closes the dialog.
+        function maybePromptDamage(c) {
+            if (!c) return;
+            var open = $("#DamageModal").hasClass("show");
+            if (open && damageModal.conveyorId === c.conveyorId && (!c.awaitingDamageConfirmation || c.runId !== damageModal.runId)) {
+                $("#DamageModal").modal("hide");
+                showToast("تم تأكيد الشكاير التالفة لهذه العملية", "info");
+                return;
+            }
+            if (!c.awaitingDamageConfirmation || !c.runId || promptedRuns[c.runId]) return;
+            if (open || $("#StartModal").hasClass("show") || $("#SettingsModal").hasClass("show")) return;
+            openDamageConfirm(c.conveyorId);
+        }
+
+        function openDamageConfirm(conveyorId) {
+            var c = conveyorsById[conveyorId];
+            if (!c || !c.awaitingDamageConfirmation || !c.runId) return;
+            promptedRuns[c.runId] = true;
+            damageModal = { conveyorId: conveyorId, runId: c.runId, runStatus: c.runStatus, loadedQty: c.loadedQty || 0 };
+
+            var line = findRunLine(c) || {};
+            var row = function (label, value) {
+                return '<div class="li-row"><span class="li-label">' + label + '</span><span class="li-value">' + escapeHtml(value == null || value === "" ? "—" : String(value)) + '</span></div>';
+            };
+            $("#damageConveyorName").text(c.name);
+            $("#damageRunInfo").html(
+                row("أمر البيع", c.salesOrder) +
+                row("البند", c.salesOrderItem) +
+                row("الصنف", line.materialName || c.materialCode) +
+                row("تم تحميله (شيكارة)", c.loadedQty) +
+                row("نتيجة العملية", RUN_STATUS_LABELS[c.runStatus] || c.runStatus));
+            $("#damageQty").attr("max", c.loadedQty || 0).val(c.damagedQty || 0);
+            $("#damageReason").val("");
+            $("#damageNote").val("");
+            updateDamageForm();
+            $("#DamageModal").modal("show");
+        }
+
+        var RUN_STATUS_LABELS = { Completed: "اكتملت", Stopped: "توقفت قبل اكتمال العدد", Faulted: "انتهت بعطل" };
+
+        function updateDamageForm() {
+            var qty = parseInt($("#damageQty").val(), 10) || 0;
+            $("#damageReasonGroup").toggleClass("d-none", qty <= 0);
+            $("#damageNoteRequired").toggleClass("d-none", $("#damageReason").val() !== "Other");
+            var out = $("#damageOutcome").removeClass("alert-info alert-warning alert-success");
+            if (qty <= 0)
+                out.addClass("alert-success").text("لا توجد شكاير تالفة - سيتم إغلاق العملية.");
+            else
+                out.addClass("alert-info").text("ارفع الـ " + qty + " شيكارة التالفة من على السير وضعها جانبًا دون تمريرها على السير أو الحساس. بعد التأكيد تُخصم من الشاحنة، ثم يمكن تحميل بديلها بالعدد نفسه على هذا السير (زر \"تحميل الشكاير البديلة\" على البطاقة).");
+        }
+
+        function submitDamageConfirm() {
+            var qty = parseInt($("#damageQty").val(), 10);
+            if (isNaN(qty) || qty < 0 || qty > damageModal.loadedQty) {
+                showToast("يجب أن يكون عدد الشكاير التالفة بين 0 و " + damageModal.loadedQty, "warning");
+                return;
+            }
+            var reason = qty > 0 ? $("#damageReason").val() : null;
+            var note = $.trim($("#damageNote").val());
+            if (qty > 0 && !reason) { showToast("يجب اختيار سبب التلف", "warning"); return; }
+            if (reason === "Other" && !note) { showToast("يجب كتابة ملاحظة عندما يكون السبب \"أخرى\"", "warning"); return; }
+
+            var runId = damageModal.runId;
+            $.ajax({
+                url: window.__API_BASE__ + "/api/Conveyors/ConfirmDamagedBags/" + encodeURIComponent(runId),
+                method: "POST",
+                headers: authHeaders(),
+                contentType: "application/json",
+                data: JSON.stringify({ damagedQty: qty, reason: reason, note: qty > 0 && note ? note : null }),
+                success: function (res) {
+                    if (!isOk(res)) { showToast(resMessage(res, "تعذّر تأكيد الشكاير التالفة"), "error"); return; }
+                    $("#DamageModal").modal("hide");
+                    showToast(qty > 0
+                        ? "تم التأكيد - حمّل الـ " + qty + " شيكارة البديلة من البطاقة"
+                        : resMessage(res, "تم تأكيد الشكاير التالفة"), "success");
+                    loadConveyors();
+                    scheduleOrdersRefresh();
+                },
+                error: handleAjaxError
+            });
+        }
+
+        function authHeaders() { return { Authorization: "Bearer " + localStorage.getItem("jwt") }; }
+        function isOk(res) { return !!(res && res.responseStatus && res.responseStatus.isSuccess); }
+        function resMessage(res, fallback) {
+            var s = res && res.responseStatus;
+            if (!s) return (res && res.message) || fallback;   // e.g. the 401 body, which isn't a MobileResponse
+            return (s.isSuccess ? s.statusMessage : (s.errorMessage || s.statusMessage)) || fallback;
+        }
+        function handleAjaxError(xhr) { showToast(resMessage(xhr?.responseJSON, "حدث خطأ غير متوقع"), "error"); }
+        function showToast(message, type) {
+            Swal.fire({ icon: type, title: "", text: message, toast: true, position: "top-end", showConfirmButton: false, timer: 5000, timerProgressBar: true });
+        }
+
+    </script>
+
+}

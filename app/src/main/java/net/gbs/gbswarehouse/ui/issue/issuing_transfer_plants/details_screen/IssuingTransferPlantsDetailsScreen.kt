@@ -137,7 +137,7 @@ fun IssuingTransferPlantsDetailsScreen(
                     if (state.transferOrder != null) {
                         val ord = state.transferOrder!!
                         item {
-                            Section(label = "Transfer Order Details", accent = accent) {
+                            Section(label = stringResource(R.string.transfer_order_details), accent = accent) {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = CardDefaults.cardColors(containerColor = colors.card),
@@ -148,8 +148,8 @@ fun IssuingTransferPlantsDetailsScreen(
                                         val fields = listOf(
                                             Triple(stringResource(R.string.car_number), ord.carNo ?: ord.transferOrderNumber ?: "", null),
                                             Triple(stringResource(R.string.items_count), "${ord.lines.size} " + stringResource(R.string.items), null),
-                                            Triple("Issuing Plant", ord.issuingPlantDescription ?: ord.lines.firstOrNull()?.issuingPlantCode ?: "", null),
-                                            Triple("Receiving Plant", ord.lines.firstOrNull()?.receivingPlantDescription ?: ord.lines.firstOrNull()?.receivingPlantCode ?: "", null),
+                                            Triple(stringResource(R.string.issuing_plant), ord.issuingPlantDescription ?: ord.lines.firstOrNull()?.issuingPlantCode ?: "", null),
+                                            Triple(stringResource(R.string.receiving_plant), ord.lines.firstOrNull()?.receivingPlantDescription ?: ord.lines.firstOrNull()?.receivingPlantCode ?: "", null),
                                         )
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),

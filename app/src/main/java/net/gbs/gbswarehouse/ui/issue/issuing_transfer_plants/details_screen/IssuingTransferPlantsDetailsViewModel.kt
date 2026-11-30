@@ -135,16 +135,16 @@ class IssuingTransferPlantsDetailsViewModel @Inject constructor(
         return (remainingQuantity ?: 0.0) <= 0.0
     }
 
-    private fun removeItem(materialCode: String) {
-        val line = _state.value.addedLines.find { it.materialCode == materialCode }
+    private fun removeItem(purchaseOrderItem: String) {
+        val line = _state.value.addedLines.find { it.purchaseOrderItem == purchaseOrderItem }
         if (line != null) {
             _state.update { it.copy(addedLines = it.addedLines - line) }
         }
     }
 
     private fun editLine(addedLine: IssueTransferOrderLineDto) {
-        removeItem(addedLine.materialCode)
-        val item = _state.value.orderItems.find { it.materialCode == addedLine.materialCode } ?: return
+        removeItem(addedLine.purchaseOrderItem)
+        val item = _state.value.orderItems.find { it.poItemNumber == addedLine.purchaseOrderItem } ?: return
         selectItem(item)
         _state.update { it.copy(binInput = addedLine.storageBinCode) }
         if (addedLine.storageBinCode.isEmpty()) {

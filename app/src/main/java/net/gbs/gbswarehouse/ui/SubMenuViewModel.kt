@@ -69,7 +69,7 @@ class SubMenuViewModel @Inject constructor(
                 ||it.id == "issue-transfer-plants"&&loginManager.getPermissions().isIssueTransferOrder
                 ||it.id == "issue-direct-transfer"&&loginManager.getPermissions().isDirectTransfer
                 ||it.id == "issue-scrap"&&loginManager.getPermissions().isScrapIssue
-                ||it.id == "issue-blind"&&loginManager.getPermissions().isBlindReceive
+                ||it.id == "issue-blind"&&loginManager.getPermissions().isBlindIssue
             )
             opsList.add(it)
         }
@@ -81,12 +81,13 @@ class SubMenuViewModel @Inject constructor(
             if(it.id == RawMaterialsFromVendor && loginManager.getPermissions().isPutAwayVendorRawMaterials
                 ||it.id == SparePartsFromVendor && loginManager.getPermissions().isPutAwayVendorSpareParts
                 ||it.id == PackagingMaterialsFromVendor && loginManager.getPermissions().isPutAwayVendorPackagingMaterials
+                ||it.id == ReceivingScreenNames.PoultryMaterialsFromVendor && loginManager.getPermissions().isPutAwayVendorPoultryMaterials
                 ||it.id == FinishedGoodsFeedFromProductionOrder && loginManager.getPermissions().isPutAwayFinishedGoodsFeed
                 ||it.id == FinishedGoodsPlasticFromProductionOrder && loginManager.getPermissions().isPutAwayFinishedGoodsPlastic
                 ||it.id == SparePartsReturn && loginManager.getPermissions().isPutAwaySparePartsReturn
                 ||it.id == TransitOrderMaterial && loginManager.getPermissions().isPutAwayTransitOrderMaterial
                 ||it.id == "issue-direct-transfer-putaway" && loginManager.getPermissions().isPutAwayDirectTransfer
-                ||it.id == "bin-transfer"
+                ||it.id == "bin-transfer" && loginManager.getPermissions().isBinTransfer
                 )
                 opsList.add(it)
 
@@ -215,6 +216,7 @@ class SubMenuViewModel @Inject constructor(
                 ReceivingScreenNames.SparePartsReturn -> permissions.isPutAwaySparePartsReturn
                 ReceivingScreenNames.TransitOrderMaterial -> permissions.isPutAwayTransitOrderMaterial
                 "issue-direct-transfer-putaway" -> permissions.isPutAwayDirectTransfer
+                "bin-transfer" -> permissions.isBinTransfer
                 else -> true
             }
         } else if (isRecv) {
@@ -241,7 +243,7 @@ class SubMenuViewModel @Inject constructor(
                 "issue-direct-transfer" -> permissions.isDirectTransfer
                 "issue-transfer-plants" -> permissions.isIssueTransferOrder
                 "issue-scrap" -> permissions.isScrapIssue
-                "issue-blind" -> permissions.isBlindReceive
+                "issue-blind" -> permissions.isBlindIssue
                 else -> true
             }
         }

@@ -41,7 +41,8 @@ class HomeViewModel @Inject constructor(
                     permissions.isPutAwayFinishedGoodsFeed ||
                     permissions.isPutAwayTransitOrderMaterial ||
                     permissions.isPutAwaySparePartsReturn ||
-                    permissions.isPutAwayDirectTransfer
+                    permissions.isPutAwayDirectTransfer ||
+                    permissions.isBinTransfer
             "issue" -> permissions.isIssueTransferToProduction ||
                     permissions.isIssueSparePartsToMaintenance ||
                     permissions.isIssueToInternalOrder ||
@@ -50,9 +51,13 @@ class HomeViewModel @Inject constructor(
                     permissions.isScrapIssue ||
                     permissions.isIssueFinishedGoodsPlastic ||
                     permissions.isIssueFinishedGoodsFeed ||
-                    permissions.isIssueTransferOrder
+                    permissions.isIssueTransferOrder ||
+                    permissions.isBlindIssue
             "audit" -> permissions.isPhysicalCountView || permissions.isPhysicalCountSubmit
-            "plc" -> permissions.isConveyorLoadingView
+            "plc" -> permissions.isConveyorLoadingView || permissions.isConveyorLoadingStart || permissions.isConveyorLoadingPause ||
+                    permissions.isConveyorLoadingResume || permissions.isConveyorLoadingStop || permissions.isConveyorLoadingManualControl ||
+                    permissions.isConveyorLoadingResetFault || permissions.isConveyorLoadingUpdateSettings || permissions.isConveyorLoadingDamagedBags ||
+                    permissions.isConveyorLoadingConfirmDamagedBags || permissions.isConveyorLoadingReturnDamagedBags || permissions.isConveyorLoadingSkipDamagedReturn
             else -> true
         }
     }

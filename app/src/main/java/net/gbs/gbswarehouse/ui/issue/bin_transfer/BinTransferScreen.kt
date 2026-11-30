@@ -255,33 +255,42 @@ fun BinTransferScreen(
             title = stringResource(R.string.select_item),
             onClose = { viewModel.showMaterialBottomSheet = false }
         ) {
-            Field(
-                label = "",
-                hint = stringResource(R.string.search_material_code_hint),
-                value = viewModel.materialSearch,
-                onValueChange = { viewModel.materialSearch = it }
-            )
-            Spacer(Modifier.height(10.dp))
-            LazyColumn(
-                modifier = Modifier.height(350.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(viewModel.filteredMaterials) { stock ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.card2)
-                            .border(1.dp, colors.border2, RoundedCornerShape(8.dp))
-                            .clickable { viewModel.selectMaterial(stock) }
-                            .padding(12.dp)
-                    ) {
-                        Column {
-                            Text("${stock.materialCode} - ${stock.materialDescription ?: ""}", color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${stringResource(R.string.batch)}: ${stock.batch ?: "N/A"}", color = colors.muted, fontSize = 12.sp)
-                                Text("Avail: ${stock.availableQty} ${stock.uom ?: ""}", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Field(
+                    label = "",
+                    hint = stringResource(R.string.search_material_code_hint),
+                    value = viewModel.materialSearch,
+                    onValueChange = { viewModel.materialSearch = it }
+                )
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(
+                    modifier = Modifier.height(350.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(viewModel.filteredMaterials) { stock ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.card2)
+                                .border(1.dp, colors.border2, RoundedCornerShape(8.dp))
+                                .clickable { viewModel.selectMaterial(stock) }
+                                .padding(12.dp)
+                        ) {
+                            Column {
+                                Text("${stock.materialCode} - ${stock.materialDescription ?: ""}", color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${stringResource(R.string.batch)}: ${stock.batch ?: "N/A"}", color = colors.muted, fontSize = 12.sp)
+                                    stock.availableQty?.let {
+                                        Text(
+                                            stringResource(
+                                                R.string.avail,
+                                                it,
+                                                stock.uom ?: ""
+                                            ), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         }
                     }
@@ -296,31 +305,33 @@ fun BinTransferScreen(
             title = stringResource(R.string.select_bin),
             onClose = { viewModel.showDestBottomSheet = false }
         ) {
-            Field(
-                label = "",
-                hint = stringResource(R.string.search_for_bin),
-                value = viewModel.destinationSearch,
-                onValueChange = { viewModel.destinationSearch = it }
-            )
-            Spacer(Modifier.height(10.dp))
-            LazyColumn(
-                modifier = Modifier.height(350.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(viewModel.filteredDestinations) { dest ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.card2)
-                            .border(1.dp, colors.border2, RoundedCornerShape(8.dp))
-                            .clickable { viewModel.selectToBin(dest) }
-                            .padding(12.dp)
-                    ) {
-                        Column {
-                            Text("📍 ${dest.storageBinCode} - ${dest.storageBinName ?: ""}", color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.area_label, dest.logisticsAreaName ?: ""), color = colors.muted, fontSize = 12.sp)
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Field(
+                    label = "",
+                    hint = stringResource(R.string.search_for_bin),
+                    value = viewModel.destinationSearch,
+                    onValueChange = { viewModel.destinationSearch = it }
+                )
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(
+                    modifier = Modifier.height(350.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(viewModel.filteredDestinations) { dest ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.card2)
+                                .border(1.dp, colors.border2, RoundedCornerShape(8.dp))
+                                .clickable { viewModel.selectToBin(dest) }
+                                .padding(12.dp)
+                        ) {
+                            Column {
+                                Text("📍 ${dest.storageBinCode} - ${dest.storageBinName ?: ""}", color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text(stringResource(R.string.area_label, dest.logisticsAreaName ?: ""), color = colors.muted, fontSize = 12.sp)
+                            }
                         }
                     }
                 }

@@ -11,7 +11,6 @@ import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.data.remote.dto.request.CreateBlindIssueRequestDto
 import net.gbs.gbswarehouse.domain.model.BlindIssueType
-import net.gbs.gbswarehouse.domain.model.BlindReceiveMaterial
 import net.gbs.gbswarehouse.domain.model.MaterialOnHandStock
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.StorageBinLocation
@@ -19,13 +18,19 @@ import net.gbs.gbswarehouse.domain.usecase.issuing.CreateBlindIssueUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetBlindIssueTypesUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetMaterialOnHandStockUseCase
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetStorageBinLocationIssuingUseCase
-import net.gbs.gbswarehouse.domain.usecase.receiving.SearchBlindReceiveMaterialsUseCase
 import javax.inject.Inject
+
+data class BinMaterialItem(
+    val materialCode: String,
+    val materialDescription: String,
+    val uom: String? = null,
+    val totalAvailableQty: Double,
+    val stocks: List<MaterialOnHandStock>
+)
 
 @HiltViewModel
 class IssueWithoutOrderViewModel @Inject constructor(
     private val getBlindIssueTypesUseCase: GetBlindIssueTypesUseCase,
-    private val searchBlindReceiveMaterialsUseCase: SearchBlindReceiveMaterialsUseCase,
     private val getStorageBinLocationIssuingUseCase: GetStorageBinLocationIssuingUseCase,
     private val getMaterialOnHandStockUseCase: GetMaterialOnHandStockUseCase,
     private val createBlindIssueUseCase: CreateBlindIssueUseCase
@@ -34,21 +39,23 @@ class IssueWithoutOrderViewModel @Inject constructor(
     var blindIssueTypesList by mutableStateOf<List<BlindIssueType>>(emptyList())
     var selectedBlindIssueType by mutableStateOf<BlindIssueType?>(null)
 
-    var materialCodeInput by mutableStateOf("")
-    var materialDescription by mutableStateOf("")
-    var searchedMaterials by mutableStateOf<List<BlindReceiveMaterial>>(emptyList())
-    var selectedMaterial by mutableStateOf<BlindReceiveMaterial?>(null)
-
     var binInput by mutableStateOf("")
     var selBinData by mutableStateOf<StorageBinLocation?>(null)
     var binCodeError by mutableStateOf<Message?>(null)
     var isBinLoading by mutableStateOf(false)
 
-    var stockOnHandList by mutableStateOf<List<MaterialOnHandStock>>(emptyList())
+    var allStockOnHandList by mutableStateOf<List<MaterialOnHandStock>>(emptyList())
+    var materialsInBin by mutableStateOf<List<BinMaterialItem>>(emptyList())
+    var selectedMaterial by mutableStateOf<BinMaterialItem?>(null)
     var selectedOnHandStock by mutableStateOf<MaterialOnHandStock?>(null)
     var stockSearchText by mutableStateOf("")
     var isStockLoading by mutableStateOf(false)
-    var availableQty by mutableStateOf(0.0)
+    var matErrorMessage by mutableStateOf<Message?>(null)
+
+    var showMaterialBottomSheet by mutableStateOf(false)
+    var materialSearchText by mutableStateOf("")
+
+    var availableQty by androidx.compose.runtime.mutableDoubleStateOf(0.0)
 
     var quantity by mutableStateOf("")
     var quantityError by mutableStateOf<Message?>(null)
@@ -90,61 +97,6 @@ class IssueWithoutOrderViewModel @Inject constructor(
         selectedBlindIssueType = type
     }
 
-    fun onMaterialCodeChanged(code: String) {
-        materialCodeInput = code
-        if (code.isBlank()) {
-            materialDescription = ""
-            selectedMaterial = null
-            searchedMaterials = emptyList()
-            clearStock()
-        } else {
-            searchMaterials(code)
-        }
-    }
-
-    private fun searchMaterials(filter: String) {
-        viewModelScope.launch {
-            when (val res = searchBlindReceiveMaterialsUseCase(filter)) {
-                is NetworkResult.Success -> {
-                    val list = res.data
-                    val exactMatch = list.find { it.materialCode.equals(filter, ignoreCase = true) }
-                    if (exactMatch != null) {
-                        selectMaterial(exactMatch)
-                    } else if (list.size == 1) {
-                        selectMaterial(list.first())
-                    } else {
-                        searchedMaterials = list
-                    }
-                }
-                else -> {
-                    searchedMaterials = emptyList()
-                }
-            }
-        }
-    }
-
-    fun selectMaterial(material: BlindReceiveMaterial) {
-        selectedMaterial = material
-        materialCodeInput = material.materialCode
-        materialDescription = material.materialDescription
-        searchedMaterials = emptyList()
-        if (selBinData != null) {
-            loadStock(selBinData!!.storageBinCode, material.materialCode)
-        }
-    }
-
-    fun onBarcodeScanned(barcode: String) {
-        if (materialCodeInput.isBlank() || selectedMaterial == null) {
-            onMaterialCodeChanged(barcode)
-        } else if (selBinData == null) {
-            onBinInputChanged(barcode)
-            scanBin(barcode)
-        } else {
-            // If material and bin are set, maybe scan barcode as material or quantity
-            onMaterialCodeChanged(barcode)
-        }
-    }
-
     fun onBinInputChanged(text: String) {
         binInput = text
         binCodeError = null
@@ -155,31 +107,34 @@ class IssueWithoutOrderViewModel @Inject constructor(
         viewModelScope.launch {
             isBinLoading = true
             binCodeError = null
+            clearMaterial()
             when (val result = getStorageBinLocationIssuingUseCase(binCode)) {
                 is NetworkResult.Success -> {
                     val bin = result.data
                     selBinData = bin
-                    binInput = bin?.storageBinCode ?: binCode
+                    binInput = bin.storageBinCode
                     binCodeError = null
-                    if (materialCodeInput.isNotBlank()) {
-                        loadStock(binInput, materialCodeInput)
-                    }
+                    loadStockForBin(binInput)
                 }
                 is NetworkResult.BusinessError -> {
                     binCodeError = Message.real(result.message)
                     selBinData = null
+                    clearStockData()
                 }
                 is NetworkResult.HttpError -> {
                     binCodeError = Message.real(result.message)
                     selBinData = null
+                    clearStockData()
                 }
                 is NetworkResult.NetworkError -> {
                     binCodeError = Message.real(result.message)
                     selBinData = null
+                    clearStockData()
                 }
                 is NetworkResult.UnknownError -> {
                     binCodeError = Message.real(result.message)
                     selBinData = null
+                    clearStockData()
                 }
                 else -> {}
             }
@@ -191,49 +146,118 @@ class IssueWithoutOrderViewModel @Inject constructor(
         selBinData = null
         binInput = ""
         binCodeError = null
-        clearStock()
+        clearStockData()
     }
 
-    private fun loadStock(binCode: String, materialCode: String) {
+    private fun loadStockForBin(storageBinCode: String) {
         viewModelScope.launch {
             isStockLoading = true
-            when (val res = getMaterialOnHandStockUseCase(binCode, materialCode)) {
+            matErrorMessage = null
+            when (val res = getMaterialOnHandStockUseCase(storageBinCode = storageBinCode)) {
                 is NetworkResult.Success -> {
-                    stockOnHandList = res.data ?: emptyList()
-                    if (stockOnHandList.size == 1) {
-                        selectOnHandStock(stockOnHandList.first())
-                    } else if (stockOnHandList.isEmpty()) {
-                        availableQty = 0.0
-                        selectedOnHandStock = null
+                    val rawList = res.data
+                    allStockOnHandList = rawList
+                    if (rawList.isEmpty()) {
+                        materialsInBin = emptyList()
+                        matErrorMessage = Message.Resource(R.string.no_stock_in_bin)
+                    } else {
+                        val groupedMap = rawList.groupBy { it.materialCode ?: "" }
+                        val groupedList = groupedMap.map { (code, stocks) ->
+                            val desc = stocks.firstOrNull { !it.materialDescription.isNullOrEmpty() }?.materialDescription ?: ""
+                            val uom = stocks.firstOrNull { !it.uom.isNullOrEmpty() }?.uom
+                            val totalQty = stocks.sumOf { it.availableQty ?: 0.0 }
+                            BinMaterialItem(
+                                materialCode = code,
+                                materialDescription = desc,
+                                uom = uom,
+                                totalAvailableQty = totalQty,
+                                stocks = stocks
+                            )
+                        }
+                        materialsInBin = groupedList
+                        matErrorMessage = null
+                        if (groupedList.size == 1) {
+                            selectMaterial(groupedList.first())
+                        }
                     }
                 }
-                else -> {
-                    stockOnHandList = emptyList()
-                    availableQty = 0.0
-                    selectedOnHandStock = null
-                }
+                is NetworkResult.BusinessError -> matErrorMessage = Message.real(res.message)
+                is NetworkResult.HttpError -> matErrorMessage = Message.real(res.message)
+                is NetworkResult.NetworkError -> matErrorMessage = Message.real(res.message)
+                is NetworkResult.UnknownError -> matErrorMessage = Message.real(res.message)
+                else -> {}
             }
             isStockLoading = false
+        }
+    }
+
+    fun selectMaterial(material: BinMaterialItem) {
+        selectedMaterial = material
+        showMaterialBottomSheet = false
+        materialSearchText = ""
+        matErrorMessage = null
+        val stocks = material.stocks
+        if (stocks.size == 1) {
+            selectOnHandStock(stocks.first())
+        } else {
+            val isBatchManaged = stocks.any { it.isBatchManaged == true }
+            val hasValuationType = !isBatchManaged && stocks.any { !it.valuationType.isNullOrEmpty() }
+            if (!isBatchManaged && !hasValuationType) {
+                selectOnHandStock(stocks.first())
+            } else {
+                selectedOnHandStock = null
+                availableQty = 0.0
+                quantity = ""
+                quantityError = null
+            }
         }
     }
 
     fun selectOnHandStock(stock: MaterialOnHandStock) {
         selectedOnHandStock = stock
         availableQty = stock.availableQty ?: 0.0
+        if (quantity.isNotBlank()) {
+            onQuantityChanged(quantity)
+        }
     }
 
     fun onStockSearchTextChanged(text: String) {
         stockSearchText = text
     }
 
-    fun clearStock() {
-        stockOnHandList = emptyList()
+    fun clearMaterial() {
+        selectedMaterial = null
         selectedOnHandStock = null
-        binCodeError = null
         stockSearchText = ""
         availableQty = 0.0
         quantity = ""
         quantityError = null
+    }
+
+    private fun clearStockData() {
+        allStockOnHandList = emptyList()
+        materialsInBin = emptyList()
+        matErrorMessage = null
+        clearMaterial()
+    }
+
+    fun onBarcodeScanned(barcode: String) {
+        if (selBinData == null) {
+            onBinInputChanged(barcode)
+            scanBin(barcode)
+        } else if (selectedMaterial == null) {
+            val match = materialsInBin.find { it.materialCode.equals(barcode, ignoreCase = true) }
+            if (match != null) {
+                selectMaterial(match)
+            } else {
+                matErrorMessage = Message.Resource(R.string.material_not_found_in_selected_bin)
+            }
+        } else {
+            val match = materialsInBin.find { it.materialCode.equals(barcode, ignoreCase = true) }
+            if (match != null) {
+                selectMaterial(match)
+            }
+        }
     }
 
     fun onQuantityChanged(qty: String) {
@@ -246,11 +270,14 @@ class IssueWithoutOrderViewModel @Inject constructor(
 
     val isValid: Boolean get() {
         val qtyVal = quantity.toDoubleOrNull() ?: 0.0
-        val stockValid = if (stockOnHandList.isNotEmpty()) selectedOnHandStock != null else true
+        val stocks = selectedMaterial?.stocks ?: emptyList()
+        val isBatchManaged = stocks.any { it.isBatchManaged == true }
+        val hasValuationType = !isBatchManaged && stocks.any { !it.valuationType.isNullOrEmpty() }
+        val stockValid = if (isBatchManaged || hasValuationType) selectedOnHandStock != null else (selectedMaterial != null)
+
         return selectedBlindIssueType != null &&
-                materialCodeInput.isNotBlank() &&
-                materialDescription.isNotBlank() &&
                 selBinData != null &&
+                selectedMaterial != null &&
                 stockValid &&
                 qtyVal > 0.0 &&
                 qtyVal <= availableQty
@@ -265,7 +292,7 @@ class IssueWithoutOrderViewModel @Inject constructor(
             plantCode = selBinData?.plantCode,
             warehouseCode = selBinData?.warehouseCode,
             storageBinCode = selBinData?.storageBinCode ?: binInput,
-            materialCode = materialCodeInput,
+            materialCode = selectedMaterial?.materialCode,
             batch = selectedOnHandStock?.batch,
             valuationType = selectedOnHandStock?.valuationType,
             quantity = qtyVal,
@@ -294,10 +321,6 @@ class IssueWithoutOrderViewModel @Inject constructor(
 
     fun clearAll() {
         selectedBlindIssueType = blindIssueTypesList.firstOrNull()
-        materialCodeInput = ""
-        materialDescription = ""
-        selectedMaterial = null
-        searchedMaterials = emptyList()
         clearBin()
         reference = ""
         recipient = ""

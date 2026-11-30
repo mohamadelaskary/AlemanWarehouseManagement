@@ -42,6 +42,8 @@ data class FinishedGoodsPlasticIssueLine(
     val warehouseCode: String,
     val orderNumber: String,
     val itemNumber: String,
+    val remainingQuantity: Double?,
+    val orderQuantity: Double?,
     val uom: String,
     val receivedQuantity: Double,
     val workerGroupCode: String? = null,

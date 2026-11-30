@@ -15,15 +15,20 @@ import net.gbs.gbswarehouse.domain.model.InventoryAssignment
 import net.gbs.gbswarehouse.domain.model.InventoryOrder
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.StorageBinLocation
+import net.gbs.gbswarehouse.domain.model.isScanned
 import net.gbs.gbswarehouse.domain.repository.AuditRepository
+import net.gbs.gbswarehouse.data.local.LoginManager
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetStorageBinLocationIssuingUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class AuditDetailsViewModel @Inject constructor(
     private val auditRepository: AuditRepository,
-    private val getStorageBinLocationIssuingUseCase: GetStorageBinLocationIssuingUseCase
+    private val getStorageBinLocationIssuingUseCase: GetStorageBinLocationIssuingUseCase,
+    private val loginManager: LoginManager
 ) : ViewModel() {
+
+    val canSubmit: Boolean get() = loginManager.getPermissions().isPhysicalCountSubmit
 
     var orderId by mutableStateOf(0)
     var order by mutableStateOf<InventoryOrder?>(null)
@@ -54,6 +59,10 @@ class AuditDetailsViewModel @Inject constructor(
     var qty by mutableStateOf("")
     var selectedBatch by mutableStateOf<String?>(null)
     var selectedValuationType by mutableStateOf<String?>(null)
+
+    // Already scanned confirmation dialog
+    var showAlreadyScannedDialog by mutableStateOf(false)
+    var alreadyScannedQuantity by mutableStateOf(0.0)
 
     // Pagination
     var currentPage = 1
@@ -166,6 +175,10 @@ class AuditDetailsViewModel @Inject constructor(
         } else {
             val matched = assignments.find { it.itemCode == barcode }
             if (matched != null) {
+                if (matched.isScanned && matched.countedQty != null && qty.isNotEmpty() && (qty.toDoubleOrNull() ?: 0.0) != matched.countedQty) {
+                    alreadyScannedQuantity = matched.countedQty
+                    showAlreadyScannedDialog = true
+                }
                 selectAssignment(matched)
             } else {
                 viewModelScope.launch {
@@ -175,6 +188,10 @@ class AuditDetailsViewModel @Inject constructor(
                             if (item != null) {
                                 if (!assignments.any { it.assignmentId == item.assignmentId }) {
                                     assignments = assignments + item
+                                }
+                                if (item.isScanned && item.countedQty != null && qty.isNotEmpty() && (qty.toDoubleOrNull() ?: 0.0) != item.countedQty) {
+                                    alreadyScannedQuantity = item.countedQty
+                                    showAlreadyScannedDialog = true
                                 }
                                 selectAssignment(item)
                             } else {
@@ -189,10 +206,16 @@ class AuditDetailsViewModel @Inject constructor(
         }
     }
 
-    fun saveScan() {
+    fun saveScan(forceNew: Boolean = false) {
         val assignment = selAssignment ?: return
         val bin = selBin ?: return
         val countQty = qty.toDoubleOrNull() ?: 0.0
+
+        if (!forceNew && assignment.isScanned && assignment.countedQty != null && countQty != assignment.countedQty) {
+            alreadyScannedQuantity = assignment.countedQty
+            showAlreadyScannedDialog = true
+            return
+        }
 
         viewModelScope.launch {
             saving = true
@@ -208,15 +231,29 @@ class AuditDetailsViewModel @Inject constructor(
             )
             when (val result = auditRepository.scanInventoryItem(body)) {
                 is NetworkResult.Success -> {
-                    saved = true
-                    successMessage = Message.res(R.string.success_save)
-                    // Clear material data and keep bin data!
-                    clearMaterial()
-                    // Refresh assignments and order header
-                    loadAssignments(1, clear = true)
-                    loadOrderHeader()
+                    val resData = result.data
+                    if (!forceNew && resData != null && resData.alreadyScanned && resData.countedQty != null && countQty != resData.countedQty) {
+                        alreadyScannedQuantity = resData.countedQty
+                        showAlreadyScannedDialog = true
+                    } else {
+                        saved = true
+                        successMessage = Message.res(R.string.success_save)
+                        // Clear material data and keep bin data!
+                        clearMaterial()
+                        // Refresh assignments and order header
+                        loadAssignments(1, clear = true)
+                        loadOrderHeader()
+                    }
                 }
-                is NetworkResult.BusinessError -> saveErrorMessage = Message.Real(result.message)
+                is NetworkResult.BusinessError -> {
+                    val msg = result.message
+                    if (!forceNew && msg != null && (msg.contains("already scanned", ignoreCase = true) || msg.contains("مسح", ignoreCase = true))) {
+                        alreadyScannedQuantity = assignment.countedQty ?: countQty
+                        showAlreadyScannedDialog = true
+                    } else {
+                        saveErrorMessage = Message.Real(result.message)
+                    }
+                }
                 is NetworkResult.HttpError -> saveErrorMessage = Message.res(R.string.error_in_connection)
                 is NetworkResult.NetworkError -> saveErrorMessage = Message.res(R.string.error_in_connection)
                 is NetworkResult.UnknownError -> saveErrorMessage = Message.res(R.string.error_in_connection)

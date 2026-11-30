@@ -111,6 +111,13 @@ fun LoadingOperationScreen(
                     operation = current,
                     orderItems = orderItems,
                     isBusy = isBusy,
+                    canStart = viewModel.canStart,
+                    canPause = viewModel.canPause,
+                    canResume = viewModel.canResume,
+                    canStop = viewModel.canStop,
+                    canManualControl = viewModel.canManualControl,
+                    canResetFault = viewModel.canResetFault,
+                    canDamagedBags = viewModel.canDamagedBags,
                     onPause = viewModel::pause,
                     onResume = viewModel::resume,
                     onAddOnePack = viewModel::addOnePack,
@@ -148,6 +155,13 @@ private fun LoadingOperationContent(
     operation: LoadingOperation,
     orderItems: List<OrderItem>,
     isBusy: Boolean,
+    canStart: Boolean,
+    canPause: Boolean,
+    canResume: Boolean,
+    canStop: Boolean,
+    canManualControl: Boolean,
+    canResetFault: Boolean,
+    canDamagedBags: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onAddOnePack: () -> Unit,
@@ -374,6 +388,13 @@ private fun LoadingOperationContent(
             LoadingControls(
                 operation = operation,
                 isBusy = isBusy,
+                canStart = canStart,
+                canPause = canPause,
+                canResume = canResume,
+                canStop = canStop,
+                canManualControl = canManualControl,
+                canResetFault = canResetFault,
+                canDamagedBags = canDamagedBags,
                 onPause = onPause,
                 onResume = onResume,
                 onAddOnePack = onAddOnePack,
@@ -425,6 +446,13 @@ private fun LoadingOperationContent(
 private fun LoadingControls(
     operation: LoadingOperation,
     isBusy: Boolean,
+    canStart: Boolean,
+    canPause: Boolean,
+    canResume: Boolean,
+    canStop: Boolean,
+    canManualControl: Boolean,
+    canResetFault: Boolean,
+    canDamagedBags: Boolean,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onAddOnePack: () -> Unit,
@@ -435,63 +463,85 @@ private fun LoadingControls(
     Section(label = stringResource(R.string.plc_loading), accent = PLC_ACCENT) {
         when (operation.status) {
             ConveyorStatus.RUNNING -> {
-                FullBtn(
-                    label = stringResource(R.string.pause),
-                    color = ORANGE,
-                    onClick = onPause,
-                    saving = isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MarginVertical(8.dp)
+                if (canPause) {
+                    FullBtn(
+                        label = stringResource(R.string.pause),
+                        color = ORANGE,
+                        onClick = onPause,
+                        saving = isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    MarginVertical(8.dp)
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlineBtn(stringResource(R.string.add_one_pack), PLC_ACCENT) { onAddOnePack() }
-                    OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
-                    OutlineBtn(stringResource(R.string.report_failure), DANGER) { onReportFailure() }
+                    if (canDamagedBags) {
+                        OutlineBtn(stringResource(R.string.add_one_pack), PLC_ACCENT) { onAddOnePack() }
+                    }
+                    if (canManualControl) {
+                        OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
+                    }
+                    if (canResetFault) {
+                        OutlineBtn(stringResource(R.string.report_failure), DANGER) { onReportFailure() }
+                    }
                 }
             }
 
             ConveyorStatus.PAUSED -> {
-                FullBtn(
-                    label = stringResource(R.string.resume),
-                    color = GREEN,
-                    onClick = onResume,
-                    saving = isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MarginVertical(8.dp)
+                if (canResume) {
+                    FullBtn(
+                        label = stringResource(R.string.resume),
+                        color = GREEN,
+                        onClick = onResume,
+                        saving = isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    MarginVertical(8.dp)
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlineBtn(stringResource(R.string.add_one_pack), PLC_ACCENT) { onAddOnePack() }
-                    OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
-                    OutlineBtn(stringResource(R.string.report_failure), DANGER) { onReportFailure() }
+                    if (canDamagedBags) {
+                        OutlineBtn(stringResource(R.string.add_one_pack), PLC_ACCENT) { onAddOnePack() }
+                    }
+                    if (canManualControl) {
+                        OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
+                    }
+                    if (canResetFault) {
+                        OutlineBtn(stringResource(R.string.report_failure), DANGER) { onReportFailure() }
+                    }
                 }
             }
 
             ConveyorStatus.IDLE -> {
-                FullBtn(
-                    label = stringResource(R.string.start),
-                    color = GREEN,
-                    onClick = onResume,
-                    saving = isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MarginVertical(8.dp)
-                OutlineBtn(stringResource(R.string.manual_start), PLC_ACCENT) { onManualStart() }
+                if (canStart || canResume) {
+                    FullBtn(
+                        label = stringResource(R.string.start),
+                        color = GREEN,
+                        onClick = onResume,
+                        saving = isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    MarginVertical(8.dp)
+                }
+                if (canManualControl) {
+                    OutlineBtn(stringResource(R.string.manual_start), PLC_ACCENT) { onManualStart() }
+                }
             }
 
             ConveyorStatus.MANUAL -> {
-                FullBtn(
-                    label = stringResource(R.string.manual_stop),
-                    color = DANGER,
-                    onClick = onManualStop,
-                    saving = isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (canManualControl) {
+                    FullBtn(
+                        label = stringResource(R.string.manual_stop),
+                        color = DANGER,
+                        onClick = onManualStop,
+                        saving = isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             ConveyorStatus.ERROR, ConveyorStatus.FAULT -> {
@@ -503,7 +553,9 @@ private fun LoadingControls(
                     fontWeight = FontWeight.SemiBold
                 )
                 MarginVertical(10.dp)
-                OutlineBtn(stringResource(R.string.manual_start), PLC_ACCENT) { onManualStart() }
+                if (canManualControl) {
+                    OutlineBtn(stringResource(R.string.manual_start), PLC_ACCENT) { onManualStart() }
+                }
             }
 
             ConveyorStatus.COMPLETED -> {
@@ -516,17 +568,21 @@ private fun LoadingControls(
             }
 
             ConveyorStatus.REVERSE, ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.JOG_FORWARD, ConveyorStatus.JOG_REVERSE -> {
-                FullBtn(
-                    label = stringResource(R.string.stop),
-                    color = DANGER,
-                    onClick = onManualStop,
-                    saving = isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (canStop || canManualControl) {
+                    FullBtn(
+                        label = stringResource(R.string.stop),
+                        color = DANGER,
+                        onClick = onManualStop,
+                        saving = isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             ConveyorStatus.OFFLINE, ConveyorStatus.STOPPING -> {
-                OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
+                if (canStop || canManualControl) {
+                    OutlineBtn(stringResource(R.string.manual_stop), DANGER) { onManualStop() }
+                }
             }
         }
     }

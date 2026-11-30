@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
@@ -32,6 +33,7 @@ import net.gbs.gbswarehouse.*
 import net.gbs.gbswarehouse.domain.model.InventoryAssignment
 import net.gbs.gbswarehouse.domain.model.InventoryOrder
 import net.gbs.gbswarehouse.domain.model.StorageBinLocation
+import net.gbs.gbswarehouse.domain.model.isScanned
 import net.gbs.gbswarehouse.ui.MaterialImageButton
 import net.gbs.gbswarehouse.ui.theme.AppTheme
 
@@ -188,8 +190,26 @@ fun AuditDetailsScreen(
             )
         }
 
+        // Already Scanned Confirmation Dialog
+        if (viewModel.showAlreadyScannedDialog) {
+            AlreadyScannedConfirmationDialog(
+                accent = accent,
+                message = stringResource(net.gbs.gbswarehouse.R.string.material_already_scanned_with_different_qty, formatQty(viewModel.alreadyScannedQuantity)),
+                onSendNew = {
+                    viewModel.showAlreadyScannedDialog = false
+                    viewModel.saveScan(forceNew = true)
+                },
+                onCancel = {
+                    viewModel.showAlreadyScannedDialog = false
+                },
+                onClose = {
+                    viewModel.showAlreadyScannedDialog = false
+                }
+            )
+        }
+
         // Fixed Save Button
-        if (viewModel.selAssignment != null && viewModel.selBin != null && viewModel.qty.isNotEmpty() && !viewModel.saved) {
+        if (viewModel.canSubmit && viewModel.selAssignment != null && viewModel.selBin != null && viewModel.qty.isNotEmpty() && !viewModel.saved) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -414,24 +434,93 @@ fun SelectedAssignmentCard(
 fun AssignmentDialogItem(assignment: InventoryAssignment, accent: Color, onClick: () -> Unit) {
     var hovered by remember { mutableStateOf(false) }
     val colors = AppTheme.colors
+    val isScanned = assignment.isScanned
+    val cardBg = if (isScanned) colors.succ.copy(alpha = 0.08f) else if (hovered) colors.card2 else colors.dark
+    val cardBorder = if (isScanned) colors.succ.copy(alpha = 0.4f) else if (hovered) accent.copy(0.35f) else colors.border
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(if (hovered) colors.card2 else colors.dark)
-            .border(1.dp, if (hovered) accent.copy(0.35f) else colors.border, RoundedCornerShape(10.dp))
+            .background(cardBg)
+            .border(1.dp, cardBorder, RoundedCornerShape(10.dp))
             .clickable { onClick(); hovered = false }
             .padding(all = 11.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(assignment.itemCode ?: "", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(assignment.warehouseCode ?: "", color = colors.muted, fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(assignment.itemCode ?: "", color = if (isScanned) colors.succ else accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isScanned) {
+                    Text(
+                        text = stringResource(net.gbs.gbswarehouse.R.string.already_scanned) + (assignment.countedQty?.let { " (${formatQty(it)})" } ?: ""),
+                        color = colors.succ,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(assignment.warehouseCode ?: "", color = colors.muted, fontSize = 10.sp)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(
             assignment.itemName ?: "", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             lineHeight = 18.sp
         )
+    }
+}
+
+@Composable
+fun AlreadyScannedConfirmationDialog(
+    accent: Color,
+    message: String,
+    onSendNew: () -> Unit,
+    onCancel: () -> Unit,
+    onClose: () -> Unit
+) {
+    val colors = AppTheme.colors
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.card)
+                .border(1.dp, accent.copy(0.3f), RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(net.gbs.gbswarehouse.R.string.already_scanned),
+                color = accent,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = message,
+                color = colors.text,
+                fontSize = 13.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlineBtn(
+                    label = stringResource(net.gbs.gbswarehouse.R.string.cancel),
+                    color = colors.muted,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    onCancel()
+                }
+                FullBtn(
+                    label = stringResource(net.gbs.gbswarehouse.R.string.send_new),
+                    color = accent,
+                    onClick = { onSendNew() },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
