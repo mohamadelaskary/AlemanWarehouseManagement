@@ -318,6 +318,7 @@ fun FinishedGoodsPlasticProductionOrderItemDto.toDomain() = FinishedGoodsPlastic
 
 fun FinishedGoodsPlasticProductionOrderDto.toDomain() = FinishedGoodsPlasticProductionOrder(
     orderNumber = orderNumber,
+    orderDescription = orderDescription,
     productionOrderItems = productionOrderItems.map { it.toDomain() }
 )
 
@@ -337,6 +338,7 @@ fun FinishedGoodsFeedProductionOrderItemDto.toDomain() = FinishedGoodsFeedProduc
 
 fun FinishedGoodsFeedProductionOrderDto.toDomain() = FinishedGoodsFeedProductionOrder(
     orderNumber = orderNumber,
+    orderDescription = orderDescription,
     productionOrderItems = productionOrderItems.map { it.toDomain() }
 )
 
@@ -654,55 +656,55 @@ fun List<PackageType>.toDto() : List<PackageTypeDto> {
 }
 
 fun PutAwayOrderDto.toDomain() = PutAwayOrder(
-    orderNumber = orderNumber,
-    receiptType = receiptType,
+    orderNumber = orderNumber ?: "",
+    receiptType = receiptType ?: "",
     itemCount = itemCount,
-    earliestReceivedAt = earliestReceivedAt,
+    earliestReceivedAt = earliestReceivedAt ?: "",
     materialCode = materialCode,
     materialDescription = materialDescription ?: materialName,
     remainingQuantity = remainingQuantity,
     carNo = carNo ?: carNumber,
-    lines = lines.map { it.toDomain() }
+    lines = lines?.map { it.toDomain() } ?: emptyList()
 )
 
 fun PutAwayOrderLineDto.toDomain() = PutAwayOrderLine(
     goodsReceiptLineId = goodsReceiptLineId,
     goodsReceiptId = goodsReceiptId,
-    receiptNo = receiptNo,
-    receiptType = receiptType,
-    materialCode = materialCode,
-    materialDescription = materialDescription ?: materialName,
-    plantCode = plantCode,
-    warehouseCode = warehouseCode,
-    purchaseOrder = purchaseOrder,
-    purchaseOrderItem = purchaseOrderItem,
-    uom = uom,
+    receiptNo = receiptNo ?: "",
+    receiptType = receiptType ?: "",
+    materialCode = materialCode ?: "",
+    materialDescription = materialDescription ?: materialName ?: "",
+    plantCode = plantCode ?: "",
+    warehouseCode = warehouseCode ?: "",
+    purchaseOrder = purchaseOrder ?: "",
+    purchaseOrderItem = purchaseOrderItem ?: "",
+    uom = uom ?: "",
     receivedQuantity = receivedQuantity,
     putAwayQuantity = putAwayQuantity,
     remainingQuantity = remainingQuantity,
     batch = batch,
     expirationDate = expirationDate,
-    receivedAt = receivedAt,
+    receivedAt = receivedAt ?: "",
     carNo = carNo ?: carNumber
 )
 
 fun StorageBinLocationDto.toDomain() = StorageBinLocation(
     storageBinId = storageBinId,
-    storageBinCode = storageBinCode,
-    storageBinName = storageBinName,
+    storageBinCode = storageBinCode ?: "",
+    storageBinName = storageBinName ?: "",
     sectionId = sectionId,
-    sectionCode = sectionCode,
-    sectionName = sectionName,
+    sectionCode = sectionCode ?: "",
+    sectionName = sectionName ?: "",
     roadId = roadId,
-    roadCode = roadCode,
-    roadName = roadName,
+    roadCode = roadCode ?: "",
+    roadName = roadName ?: "",
     logisticsAreaId = logisticsAreaId,
-    logisticsAreaCode = logisticsAreaCode,
-    logisticsAreaName = logisticsAreaName,
+    logisticsAreaCode = logisticsAreaCode ?: "",
+    logisticsAreaName = logisticsAreaName ?: "",
     warehouseId = warehouseId,
-    warehouseCode = warehouseCode,
-    warehouseDescription = warehouseDescription,
-    plantCode = plantCode
+    warehouseCode = warehouseCode ?: "",
+    warehouseDescription = warehouseDescription ?: "",
+    plantCode = plantCode ?: ""
 )
 
 fun ReceivingOpenOrderCountsDto.toDomain() = ReceivingOpenOrderCounts(

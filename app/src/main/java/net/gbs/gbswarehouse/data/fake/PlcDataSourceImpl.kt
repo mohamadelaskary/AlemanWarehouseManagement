@@ -1,5 +1,7 @@
 package net.gbs.gbswarehouse.data.fake
 
+import com.google.gson.Gson
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +18,8 @@ import net.gbs.gbswarehouse.core.network.safeApiCall
 import net.gbs.gbswarehouse.data.remote.api.ApiService
 import net.gbs.gbswarehouse.data.remote.dto.response.ConfirmDamagedBagsRequestDto
 import net.gbs.gbswarehouse.data.remote.dto.response.ConveyorStatusDto
+import net.gbs.gbswarehouse.data.remote.dto.response.LoadingOrderDto
+import net.gbs.gbswarehouse.data.remote.dto.response.LoadingRunDto
 import net.gbs.gbswarehouse.data.remote.dto.response.StartLoadingRequestDto
 import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.data.remote.mapper.toDomain
@@ -45,6 +49,7 @@ class PlcDataSourceImpl @Inject constructor(
 ) : PlcDataSource {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val gson = Gson()
 
     private val _conveyors = MutableStateFlow<List<Conveyor>>(emptyList())
     override val conveyors: StateFlow<List<Conveyor>> = _conveyors.asStateFlow()
@@ -68,6 +73,7 @@ class PlcDataSourceImpl @Inject constructor(
         refreshConveyors()
         refreshOrders()
         observeStream()
+        observeLoadingOrdersStream()
         observeStreamStatus()
         startFallbackPolling()
     }
@@ -92,6 +98,59 @@ class PlcDataSourceImpl @Inject constructor(
         }
     }
 
+    private fun observeLoadingOrdersStream() {
+        scope.launch {
+            streamClient.loadingOrdersStream().collect { payload ->
+                applyOrdersStreamUpdate(payload)
+            }
+        }
+    }
+
+    private fun applyOrdersStreamUpdate(payload: String) {
+        val root = runCatching { JsonParser.parseString(payload) }.getOrNull() ?: return
+        if (!root.isJsonObject) return
+        val obj = root.asJsonObject
+        val type = obj.get("type")?.asString ?: ""
+        val currentOrders = _loadingOrders.value.toMutableList()
+
+        when (type) {
+            "loadingOrders" -> {
+                val ordersArray = obj.getAsJsonArray("orders")
+                if (ordersArray != null) {
+                    val parsed = ordersArray.mapNotNull {
+                        runCatching { gson.fromJson(it, LoadingOrderDto::class.java).toDomain() }.getOrNull()
+                    }
+                    _loadingOrders.value = parsed
+                    _ordersStreamStatus.value = StreamStatus.LIVE
+                }
+            }
+            "loadingOrder" -> {
+                val orderObj = obj.getAsJsonObject("order")
+                if (orderObj != null) {
+                    val order = runCatching { gson.fromJson(orderObj, LoadingOrderDto::class.java).toDomain() }.getOrNull()
+                    if (order != null) {
+                        val index = currentOrders.indexOfFirst { it.id == order.id }
+                        if (index >= 0) {
+                            currentOrders[index] = order
+                        } else {
+                            currentOrders.add(order)
+                        }
+                        _loadingOrders.value = currentOrders
+                        _ordersStreamStatus.value = StreamStatus.LIVE
+                    }
+                }
+            }
+            "loadingOrderRemoved" -> {
+                val id = obj.get("goodsReceiptId")?.asLong ?: obj.get("goodsReceiptId")?.asInt?.toLong() ?: 0L
+                if (id > 0L) {
+                    currentOrders.removeAll { it.id == id }
+                    _loadingOrders.value = currentOrders
+                    _ordersStreamStatus.value = StreamStatus.LIVE
+                }
+            }
+        }
+    }
+
     /** Keeps data fresh while the push stream is reconnecting. */
     private fun startFallbackPolling() {
         scope.launch {
@@ -99,6 +158,9 @@ class PlcDataSourceImpl @Inject constructor(
                 delay(FALLBACK_POLL_INTERVAL_MS)
                 if (_streamStatus.value != StreamStatus.LIVE) {
                     getConveyors()
+                }
+                if (_ordersStreamStatus.value != StreamStatus.LIVE) {
+                    getOrders()
                 }
             }
         }
@@ -202,24 +264,25 @@ class PlcDataSourceImpl @Inject constructor(
         )
         val result = safeApiCall { api.startConveyor(conveyor.conveyorId, req) }
         refreshConveyors()
+        refreshOrders()
+        val run = (result as? NetworkResult.Success)?.data?.data
+        val op = LoadingOperation(
+            operationId = run?.runId ?: "OP-${conveyor.id}",
+            orderId = order.id.toInt(),
+            orderNumber = order.orderNumber,
+            vehicleNumber = order.vehicleNumber,
+            itemId = item.id,
+            itemName = item.name,
+            conveyorId = conveyor.id,
+            conveyorName = conveyor.name,
+            requiredQuantity = qty,
+            loadedQuantity = run?.loadedQty ?: 0,
+            status = ConveyorStatus.RUNNING,
+            salesOrderItem = item.salesOrderItem,
+            materialCode = item.materialCode
+        )
         return when (result) {
-            is NetworkResult.Success -> {
-                val run = result.data.data
-                val op = LoadingOperation(
-                    operationId = run?.runId ?: "OP-${conveyor.id}",
-                    orderId = order.id,
-                    orderNumber = order.orderNumber,
-                    vehicleNumber = order.vehicleNumber,
-                    itemId = item.id,
-                    itemName = item.name,
-                    conveyorId = conveyor.id,
-                    conveyorName = conveyor.name,
-                    requiredQuantity = run?.targetQty ?: item.requiredQuantity,
-                    loadedQuantity = run?.loadedQty ?: item.loadedQuantity,
-                    status = ConveyorStatus.RUNNING
-                )
-                NetworkResult.Success(op)
-            }
+            is NetworkResult.Success -> NetworkResult.Success(op)
             is NetworkResult.BusinessError -> NetworkResult.BusinessError(result.message)
             is NetworkResult.HttpError -> NetworkResult.HttpError(result.code, result.message)
             is NetworkResult.NetworkError -> NetworkResult.NetworkError(result.message)
@@ -351,6 +414,19 @@ class PlcDataSourceImpl @Inject constructor(
         return result.map { }
     }
 
+    override suspend fun resetConveyorFault(conveyorId: String): NetworkResult<Unit> {
+        val result = safeApiCall { api.resetConveyorFault(conveyorId) }
+        refreshConveyors()
+        val current = _conveyors.value
+        _conveyors.value = current.map { conv ->
+            if (conv.conveyorId.equals(conveyorId, ignoreCase = true) && conv.hasFault) {
+                val updatedOp = conv.currentOperation?.copy(status = ConveyorStatus.PAUSED, failureReason = null)
+                conv.copy(status = ConveyorStatus.PAUSED, faultCode = 0, faultText = null, faultName = null, currentOperation = updatedOp)
+            } else conv
+        }
+        return result.map { }
+    }
+
     override suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit> {
         val result = safeApiCall { api.incrementDamagedBags(runId) }
         refreshConveyors()
@@ -368,6 +444,20 @@ class PlcDataSourceImpl @Inject constructor(
 
     override suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit> =
         safeApiCall { api.confirmDamagedBags(runId, ConfirmDamagedBagsRequestDto(damagedQty, reason, note)) }.map { }
+
+    override suspend fun startReplacement(runId: String): NetworkResult<LoadingRunDto> {
+        val result = safeApiCall { api.startReplacement(runId) }.map { it.data ?: LoadingRunDto() }
+        refreshConveyors()
+        refreshOrders()
+        return result
+    }
+
+    override suspend fun skipReplacement(runId: String): NetworkResult<LoadingRunDto> {
+        val result = safeApiCall { api.skipReplacement(runId) }.map { it.data ?: LoadingRunDto() }
+        refreshConveyors()
+        refreshOrders()
+        return result
+    }
 
     override suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation> {
         refreshConveyors()

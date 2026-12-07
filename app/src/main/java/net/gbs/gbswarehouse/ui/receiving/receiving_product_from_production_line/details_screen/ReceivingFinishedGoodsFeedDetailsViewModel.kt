@@ -61,7 +61,7 @@ class ReceivingFinishedGoodsFeedDetailsViewModel @Inject constructor(
                 _uiState.update { it.copy(materialCodeInput = event.materialCode, materialCodeError = null) }
             }
             is ReceivingFinishedGoodsFeedEvent.OnMaterialSelected -> {
-                selectMaterial(event.materialCode)
+                selectMaterial(event.materialCode, event.itemNumber)
             }
             is ReceivingFinishedGoodsFeedEvent.OnMaterialSearchTextEntered -> {
                 _uiState.update { state ->
@@ -114,7 +114,12 @@ class ReceivingFinishedGoodsFeedDetailsViewModel @Inject constructor(
             is ReceivingFinishedGoodsFeedEvent.OnOrderSearchTextEntered -> {
                 _uiState.update { state ->
                     val filtered = state.allOrders.filter {
-                        it.orderNumber.contains(event.text, ignoreCase = true)
+                        it.orderNumber.contains(event.text, ignoreCase = true) ||
+                                it.orderDescription?.contains(event.text, ignoreCase = true) == true ||
+                                it.productionOrderItems.any { item ->
+                                    item.materialCode?.contains(event.text, ignoreCase = true) == true ||
+                                            item.materialDescription?.contains(event.text, ignoreCase = true) == true
+                                }
                     }
                     state.copy(orderSearch = event.text, filteredOrders = filtered)
                 }
@@ -146,7 +151,7 @@ class ReceivingFinishedGoodsFeedDetailsViewModel @Inject constructor(
                     }
                     // If order has only one item, select it automatically as requested or just let user scan/select
                     if (order.productionOrderItems.size == 1) {
-                        selectMaterial(order.productionOrderItems[0].materialCode ?: "")
+                        selectMaterial(order.productionOrderItems[0].materialCode ?: "", order.productionOrderItems[0].itemNumber)
                     }
                 }
                 else -> {
@@ -197,9 +202,25 @@ class ReceivingFinishedGoodsFeedDetailsViewModel @Inject constructor(
         }
     }
 
-    private fun selectMaterial(materialCode: String) {
+    private fun selectMaterial(materialCode: String, itemNumber: String? = null) {
         val state = _uiState.value
-        val material = state.materials.find { it.materialCode == materialCode }
+        val material = if (itemNumber != null) {
+            state.materials.find { it.itemNumber == itemNumber }
+        } else {
+            val matches = state.materials.filter { it.materialCode == materialCode }
+            if (matches.size > 1) {
+                _uiState.update {
+                    it.copy(
+                        materialSearch = materialCode,
+                        filteredMaterials = matches,
+                        materialCodeError = null
+                    )
+                }
+                matDlg = true
+                return
+            }
+            matches.firstOrNull()
+        }
         if (material != null) {
             val alreadyAdded = state.addedItems.any { it.orderNumber == state.productionOrder?.orderNumber && it.itemNumber == material.itemNumber }
             if (alreadyAdded) {

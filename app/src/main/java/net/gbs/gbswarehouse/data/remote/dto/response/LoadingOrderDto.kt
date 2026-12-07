@@ -35,5 +35,6 @@ data class LoadingOrderLineDto(
     val bagLengthMm: Int? = 0,
     val bagWeightKg: Double? = 0.0,
     val suggestedBags: Int? = 0,
-    val remainingSuggestedBags: Int? = 0
+    val remainingSuggestedBags: Int? = 0,
+    val availableBags: Int? = 0
 )

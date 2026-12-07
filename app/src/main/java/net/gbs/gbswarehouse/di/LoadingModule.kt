@@ -46,6 +46,8 @@ object LoadingModule {
         decrementDamagedBags: DecrementDamagedBagsUseCase,
         getDamageReasons: GetDamageReasonsUseCase,
         confirmDamagedBags: ConfirmDamagedBagsUseCase,
+        startReplacement: StartReplacementUseCase,
+        skipReplacement: SkipReplacementUseCase,
         pauseConveyor: PauseConveyorUseCase,
         resumeConveyor: ResumeConveyorUseCase,
         stopConveyor: StopConveyorUseCase
@@ -67,7 +69,7 @@ object LoadingModule {
         manualStartConveyor = manualStartConveyor,
         manualStopConveyor = manualStopConveyor,
         addOnePack = addOnePack,
-        reportLoadingFailure = reportLoadingFailure,
+        reportFailure = reportLoadingFailure,
         getLoadingOperation = getLoadingOperation,
         getActiveLoadingOperation = getActiveLoadingOperation,
         resetConveyorFault = resetConveyorFault,
@@ -82,6 +84,8 @@ object LoadingModule {
         decrementDamagedBags = decrementDamagedBags,
         getDamageReasons = getDamageReasons,
         confirmDamagedBags = confirmDamagedBags,
+        startReplacement = startReplacement,
+        skipReplacement = skipReplacement,
         pauseConveyor = pauseConveyor,
         resumeConveyor = resumeConveyor,
         stopConveyor = stopConveyor

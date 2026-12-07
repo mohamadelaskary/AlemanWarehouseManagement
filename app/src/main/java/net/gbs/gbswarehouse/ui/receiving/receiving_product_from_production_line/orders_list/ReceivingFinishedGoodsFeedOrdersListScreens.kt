@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsFeedProductionOrder
@@ -71,13 +72,20 @@ fun ReceivingFinishedGoodFromProductionListScreen(
             onBack = { navController.popBackStack() }
         )
 
-        SearchBox(
-            value = state.searchText,
-            onValueChange = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnSearchTextChanged(it)) },
-            onSearchButtonClicked = { },
-            placeholder = stringResource(R.string.search_by_number),
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = state.searchText,
+                onValueChange = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnSearchTextChanged(it)) },
+                onSearchButtonClicked = { },
+                placeholder = stringResource(R.string.search_by_number),
+                modifier = searchModifier
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 6.dp),

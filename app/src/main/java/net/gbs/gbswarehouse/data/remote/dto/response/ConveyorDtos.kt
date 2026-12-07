@@ -6,6 +6,7 @@ data class ConveyorStatusDto(
     val online: Boolean = false,
     val state: String = "Offline",
     val motorRunning: Boolean = false,
+    val reverseRunning: Boolean = false,
     val loadedQty: Int = 0,
     val targetQty: Int = 0,
     val damagedQty: Int = 0,
@@ -18,7 +19,14 @@ data class ConveyorStatusDto(
     val salesOrder: String? = null,
     val salesOrderItem: String? = null,
     val materialCode: String? = null,
-    val awaitingDamageConfirmation: Boolean = false
+    val runStatus: String? = null,
+    val awaitingDamageConfirmation: Boolean = false,
+    val parentRunId: String? = null,
+    val glitchCount: Int = 0,
+    val mergeCount: Int = 0,
+    val returnStatus: String? = null,
+    val returnedQty: Int = 0,
+    val awaitingReplacement: Boolean = false
 )
 
 data class StartLoadingRequestDto(
@@ -28,7 +36,12 @@ data class StartLoadingRequestDto(
 
 data class ConveyorSettingsDto(
     val beltSpeedMmPerSec: Int = 0,
-    val stopDelaySec: Int = 0
+    val stopDelaySec: Int = 0,
+    val minGapMm: Int = 0,
+    val sensorOffFilterMs: Int? = null,
+    val mergeWindowMs: Int? = null,
+    val noiseMaxMs: Int? = null,
+    val jogMaxRunSec: Int? = null
 )
 
 data class LoadingRunDto(
@@ -47,7 +60,19 @@ data class LoadingRunDto(
     val startedBy: String? = null,
     val startedByUserName: String? = null,
     val startedAt: String? = null,
-    val endedAt: String? = null
+    val endedAt: String? = null,
+    val damagedQty: Int = 0,
+    val netLoadedQty: Int = 0,
+    val parentRunId: String? = null,
+    val glitchCount: Int = 0,
+    val mergeCount: Int = 0,
+    val returnStatus: String? = null,
+    val returnedQty: Int = 0,
+    val returnStartedBy: String? = null,
+    val returnStartedAt: String? = null,
+    val returnEndedAt: String? = null,
+    val replacementRunId: String? = null,
+    val awaitingReplacement: Boolean = false
 )
 
 data class BagTypeDto(

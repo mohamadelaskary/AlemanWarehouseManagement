@@ -447,10 +447,11 @@ fun ReceivingSparePartsFromVendorDetailsScreen(
                         orderedQty = m.orderedQuantity.toString(),
                         receivedQty = m.receivedQuantity.toString(),
                         doneLabel = doneLabel,
-                        accent = viewModel.accent
+                        accent = viewModel.accent,
+                        isAdded = state.addedItems.any { it.purchaseOrderItem == m.poItemNumber }
                     ) {
                         viewModel.onEvent(
-                            ReceivingSparePartsFromVendorEvent.OnMaterialSelected(m.materialCode)
+                            ReceivingSparePartsFromVendorEvent.OnMaterialSelected(m.materialCode, m.poItemNumber)
                         )
                         viewModel.matDlg = false
                     }

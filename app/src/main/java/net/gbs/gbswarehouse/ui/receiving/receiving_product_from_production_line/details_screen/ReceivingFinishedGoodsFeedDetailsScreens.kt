@@ -175,6 +175,9 @@ fun ReceivingFinishedGoodFromProductionDetailsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         InfoCell(stringResource(R.string.production_order_number_), order.orderNumber, accent, Modifier.weight(1f))
+                                        if (!order.orderDescription.isNullOrEmpty()) {
+                                            InfoCell(stringResource(R.string.order_description), order.orderDescription, accent, Modifier.weight(1f))
+                                        }
 //                                        OutlineBtn(stringResource(R.string.change_po), accent) {
 //                                            viewModel.onEvent(ReceivingFinishedGoodsFeedEvent.OnChangeOrderButtonClicked)
 //                                        }
@@ -293,8 +296,13 @@ fun ReceivingFinishedGoodFromProductionDetailsScreen(
                 stringResource(R.string.search_for_item), Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    FinishedGoodsFeedMaterialDialogItem(m, accent, doneLabel) {
-                        viewModel.onEvent(ReceivingFinishedGoodsFeedEvent.OnMaterialSelected(m.materialCode ?: ""))
+                    FinishedGoodsFeedMaterialDialogItem(
+                        m, accent, doneLabel,
+                        isAdded = state.addedItems.any {
+                            it.orderNumber == state.productionOrder?.orderNumber && it.itemNumber == m.itemNumber
+                        }
+                    ) {
+                        viewModel.onEvent(ReceivingFinishedGoodsFeedEvent.OnMaterialSelected(m.materialCode ?: "", m.itemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))
@@ -497,15 +505,19 @@ private fun Chip(text: String) {
 }
 
 @Composable
-fun FinishedGoodsFeedMaterialDialogItem(mat: FinishedGoodsFeedProductionOrderItem, accent: Color, doneLabel: String, onClick: () -> Unit) {
+fun FinishedGoodsFeedMaterialDialogItem(mat: FinishedGoodsFeedProductionOrderItem, accent: Color, doneLabel: String, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(colors.dark).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.dark)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }.padding(all = 11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(mat.materialCode ?: "", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(mat.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
             Text(mat.uom ?: "", color = colors.muted, fontSize = 10.sp)
         }
         Spacer(Modifier.height(6.dp))

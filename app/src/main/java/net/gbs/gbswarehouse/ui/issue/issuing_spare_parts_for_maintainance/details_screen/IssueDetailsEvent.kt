@@ -24,7 +24,7 @@ sealed class IssueDetailsEvent {
     data class OnWarehouseSelected(val warehouse: SAPWarehouse) : IssueDetailsEvent()
     
     data class OnQtyChanged(val text: String) : IssueDetailsEvent()
-    data class OnDeleteLine(val materialCode: String) : IssueDetailsEvent()
+    data class OnDeleteLine(val index: Int) : IssueDetailsEvent()
     data class OnEditLine(val addedLine: SparePartsIssueToMaintenanceLineDto) : IssueDetailsEvent()
 
     object OnAddLine : IssueDetailsEvent()

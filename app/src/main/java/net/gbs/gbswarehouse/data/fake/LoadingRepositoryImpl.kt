@@ -46,12 +46,12 @@ class LoadingRepositoryImpl @Inject constructor(
     override suspend fun getOrderDetails(orderId: Int): NetworkResult<LoadingOrder> {
         val refreshed = getOrders()
         if (refreshed is NetworkResult.Success) {
-            val order = refreshed.data.firstOrNull { it.id == orderId }
-                ?: loadingOrders.value.firstOrNull { it.id == orderId }
+            val order = refreshed.data.firstOrNull { it.id == orderId.toLong() || it.id.toInt() == orderId }
+                ?: loadingOrders.value.firstOrNull { it.id == orderId.toLong() || it.id.toInt() == orderId }
             return order?.let { NetworkResult.Success(withLiveProgress(it)) }
                 ?: NetworkResult.BusinessError("Loading order not found")
         }
-        val cached = loadingOrders.value.firstOrNull { it.id == orderId }
+        val cached = loadingOrders.value.firstOrNull { it.id == orderId.toLong() || it.id.toInt() == orderId }
         if (cached != null) return NetworkResult.Success(withLiveProgress(cached))
         return when (refreshed) {
             is NetworkResult.Success -> NetworkResult.BusinessError("Loading order not found")
@@ -68,7 +68,7 @@ class LoadingRepositoryImpl @Inject constructor(
             val operations = plcDataSource.operations.value
             val live = operations
                 .filter { op ->
-                    (op.orderId > 0 && op.orderId == order.id) ||
+                    (op.orderId > 0 && (op.orderId.toLong() == order.id || op.orderId == order.id.toInt())) ||
                         (op.orderNumber.isNotBlank() && op.orderNumber == order.orderNumber)
                 }
                 .filter { op ->
@@ -78,7 +78,7 @@ class LoadingRepositoryImpl @Inject constructor(
                 }
                 .maxByOrNull { it.requiredQuantity }
                 ?: operations.firstOrNull {
-                    it.orderId == order.id && it.itemId == item.id
+                    (it.orderId.toLong() == order.id || it.orderId == order.id.toInt()) && it.itemId == item.id
                 }
             if (live == null) {
                 item
@@ -140,6 +140,12 @@ class LoadingRepositoryImpl @Inject constructor(
     override suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit> =
         plcDataSource.confirmDamagedBags(runId, damagedQty, reason, note)
 
+    override suspend fun startReplacement(runId: String): NetworkResult<LoadingRunDto> =
+        plcDataSource.startReplacement(runId)
+
+    override suspend fun skipReplacement(runId: String): NetworkResult<LoadingRunDto> =
+        plcDataSource.skipReplacement(runId)
+
     override suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation> =
         plcDataSource.addOnePack(operationId)
 
@@ -156,8 +162,7 @@ class LoadingRepositoryImpl @Inject constructor(
             .map { response -> response.data?.toDomain() ?: throw IllegalStateException("Conveyor not found") }
 
     override suspend fun resetConveyorFault(conveyorId: String): NetworkResult<Unit> =
-        safeApiCall { api.resetConveyorFault(conveyorId) }
-            .map { }
+        plcDataSource.resetConveyorFault(conveyorId)
 
     override suspend fun getConveyorSettings(conveyorId: String): NetworkResult<ConveyorSettings> =
         safeApiCall { api.getConveyorSettings(conveyorId) }

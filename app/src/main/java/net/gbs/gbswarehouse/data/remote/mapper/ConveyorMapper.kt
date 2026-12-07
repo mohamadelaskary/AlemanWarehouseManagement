@@ -39,7 +39,12 @@ fun ConveyorStatusDto.toDomain(): Conveyor {
                 faultText ?: faultName
             } else null,
             salesOrderItem = salesOrderItem,
-            materialCode = materialCode
+            materialCode = materialCode,
+            runStatus = runStatus,
+            parentRunId = parentRunId,
+            returnStatus = returnStatus,
+            returnedQty = returnedQty,
+            awaitingReplacement = awaitingReplacement
         )
     } else null
 
@@ -63,18 +68,33 @@ fun ConveyorStatusDto.toDomain(): Conveyor {
         loadedQty = loadedQty,
         targetQty = targetQty,
         damagedQty = damagedQty,
-        awaitingDamageConfirmation = awaitingDamageConfirmation
+        awaitingDamageConfirmation = awaitingDamageConfirmation,
+        runStatus = runStatus,
+        parentRunId = parentRunId,
+        returnStatus = returnStatus,
+        returnedQty = returnedQty,
+        awaitingReplacement = awaitingReplacement
     )
 }
 
 fun ConveyorSettingsDto.toDomain(): ConveyorSettings = ConveyorSettings(
     beltSpeedMmPerSec = beltSpeedMmPerSec,
-    stopDelaySec = stopDelaySec
+    stopDelaySec = stopDelaySec,
+    minGapMm = minGapMm,
+    sensorOffFilterMs = sensorOffFilterMs,
+    mergeWindowMs = mergeWindowMs,
+    noiseMaxMs = noiseMaxMs,
+    jogMaxRunSec = jogMaxRunSec
 )
 
 fun ConveyorSettings.toDto(): ConveyorSettingsDto = ConveyorSettingsDto(
     beltSpeedMmPerSec = beltSpeedMmPerSec,
-    stopDelaySec = stopDelaySec
+    stopDelaySec = stopDelaySec,
+    minGapMm = minGapMm,
+    sensorOffFilterMs = sensorOffFilterMs,
+    mergeWindowMs = mergeWindowMs,
+    noiseMaxMs = noiseMaxMs,
+    jogMaxRunSec = jogMaxRunSec
 )
 
 fun BagTypeDto.toDomain(): BagType = BagType(

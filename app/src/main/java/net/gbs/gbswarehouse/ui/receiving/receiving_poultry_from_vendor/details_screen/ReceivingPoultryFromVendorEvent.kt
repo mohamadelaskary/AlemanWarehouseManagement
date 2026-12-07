@@ -12,7 +12,7 @@ import net.gbs.gbswarehouse.domain.model.WorkersGroup
 sealed class ReceivingPoultryFromVendorEvent {
     data class OnScreenLoaded(val carNo: String) : ReceivingPoultryFromVendorEvent()
     data class OnMaterialCodeInputEntered(val materialCode: String) : ReceivingPoultryFromVendorEvent()
-    data class OnMaterialSelected(val materialCode: String) : ReceivingPoultryFromVendorEvent()
+    data class OnMaterialSelected(val materialCode: String, val poItemNumber: String? = null) : ReceivingPoultryFromVendorEvent()
     data class OnMaterialSearchTextEntered(val text: String) : ReceivingPoultryFromVendorEvent()
     data class OnQuantityEntered(val quantity: String) : ReceivingPoultryFromVendorEvent()
     data class OnWarehouseSelected(val warehouse: Warehouse) : ReceivingPoultryFromVendorEvent()

@@ -222,6 +222,7 @@ fun ReceivingMaterialDialogItem(
     doneLabel: String,
     accent: Color,
     poNumber: String? = null,
+    isAdded: Boolean = false,
     onClick: () -> Unit
 ) {
     val colors = AppTheme.colors
@@ -229,16 +230,25 @@ fun ReceivingMaterialDialogItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(colors.dark)
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.dark)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(all = 11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) {
+                    Text(
+                        text = "✓",
+                        color = colors.succ,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
                     text = materialCode,
-                    color = accent,
+                    color = if (isAdded) colors.succ else accent,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )

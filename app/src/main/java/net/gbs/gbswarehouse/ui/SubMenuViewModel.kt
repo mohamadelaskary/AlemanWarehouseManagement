@@ -21,6 +21,7 @@ import net.gbs.gbswarehouse.ReceivingScreenNames.SparePartsFromVendor
 import net.gbs.gbswarehouse.ReceivingScreenNames.SparePartsReturn
 import net.gbs.gbswarehouse.ReceivingScreenNames.TransitOrderMaterial
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.core.network.errorString
 import net.gbs.gbswarehouse.data.local.LoginManager
 import net.gbs.gbswarehouse.domain.repository.IssuingRepository
 import net.gbs.gbswarehouse.domain.repository.ReceivingRepository
@@ -120,14 +121,10 @@ class SubMenuViewModel @Inject constructor(
                         is NetworkResult.BusinessError -> {
                             _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
                         }
-                        is NetworkResult.HttpError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
-                        is NetworkResult.NetworkError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
+                        is NetworkResult.HttpError,
+                        is NetworkResult.NetworkError,
                         is NetworkResult.UnknownError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                            _uiState.update { it.copy(isLoading = false, errorMessage = result.errorString) }
                         }
                         else -> {
                             _uiState.update { it.copy(isLoading = false) }
@@ -153,14 +150,10 @@ class SubMenuViewModel @Inject constructor(
                         is NetworkResult.BusinessError -> {
                             _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
                         }
-                        is NetworkResult.HttpError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
-                        is NetworkResult.NetworkError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
+                        is NetworkResult.HttpError,
+                        is NetworkResult.NetworkError,
                         is NetworkResult.UnknownError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                            _uiState.update { it.copy(isLoading = false, errorMessage = result.errorString) }
                         }
                         else -> {
                             _uiState.update { it.copy(isLoading = false) }
@@ -185,14 +178,10 @@ class SubMenuViewModel @Inject constructor(
                         is NetworkResult.BusinessError -> {
                             _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
                         }
-                        is NetworkResult.HttpError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
-                        is NetworkResult.NetworkError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
-                        }
+                        is NetworkResult.HttpError,
+                        is NetworkResult.NetworkError,
                         is NetworkResult.UnknownError -> {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                            _uiState.update { it.copy(isLoading = false, errorMessage = result.errorString) }
                         }
                         else -> {
                             _uiState.update { it.copy(isLoading = false) }

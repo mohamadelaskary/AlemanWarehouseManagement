@@ -10,18 +10,34 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.SparePartsReturnReservationOrder
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetIssueToInternalOrderReservationsUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.SyncSAPReturnOrderSparePartsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class IssueOrdersListViewModel @Inject constructor(
-    private val getIssueToInternalOrderReservationsUseCase: GetIssueToInternalOrderReservationsUseCase
+    private val getIssueToInternalOrderReservationsUseCase: GetIssueToInternalOrderReservationsUseCase,
+    private val syncSAPReturnOrderSparePartsUseCase: SyncSAPReturnOrderSparePartsUseCase
 ): ViewModel() {
     var orders by mutableStateOf<List<SparePartsReturnReservationOrder>>(emptyList())
     var isLoading by mutableStateOf(false)
+    var isSyncing by mutableStateOf(false)
+        private set
     var errorMessage by mutableStateOf<String?>(null)
 
     init {
         loadOrders()
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPReturnOrderSparePartsUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
     }
 
     fun loadOrders() {

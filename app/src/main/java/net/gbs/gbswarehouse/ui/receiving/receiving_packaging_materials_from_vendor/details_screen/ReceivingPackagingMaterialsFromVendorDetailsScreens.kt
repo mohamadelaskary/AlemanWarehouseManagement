@@ -329,9 +329,13 @@ fun ReceivingPackagingMaterialsFromVendorDetailsScreen(
                         receivedQty = m.receivedQuantity.toString(),
                         doneLabel = doneLabel,
                         accent = accent,
-                        poNumber = ""
+                        poNumber = "",
+                        isAdded = state.addedItems.any {
+                            it.purchaseOrder == (m.poNumber ?: state.purchaseOrder?.poNumber) &&
+                                it.purchaseOrderItem == m.poItemNumber
+                        }
                     ) {
-                        viewModel.onEvent(ReceivingPackagingMaterialsFromVendorEvent.OnMaterialSelected(m.materialCode ?: ""))
+                        viewModel.onEvent(ReceivingPackagingMaterialsFromVendorEvent.OnMaterialSelected(m.materialCode ?: "", m.poItemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))

@@ -13,19 +13,37 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.TransitOrderMaterialPurchaseOrder
 import net.gbs.gbswarehouse.domain.usecase.receiving.GetAllTransitOrderMaterialPurchaseOrdersByCarNumberUseCase
+import net.gbs.gbswarehouse.domain.usecase.receiving.SyncSAPTransitOrderMaterialUseCase
 import net.gbs.gbswarehouse.ui.receiving.receiving_product_from_branch.details_screen.ReceivingProductFromBranchState
 import javax.inject.Inject
 
 @HiltViewModel
 class OrdersListViewModel @Inject constructor(
-    private val getAllTransitOrderMaterialPurchaseOrdersByCarNumberUseCase: GetAllTransitOrderMaterialPurchaseOrdersByCarNumberUseCase
+    private val getAllTransitOrderMaterialPurchaseOrdersByCarNumberUseCase: GetAllTransitOrderMaterialPurchaseOrdersByCarNumberUseCase,
+    private val syncSAPTransitOrderMaterialUseCase: SyncSAPTransitOrderMaterialUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReceivingProductFromBranchState())
     val uiState = _uiState.asStateFlow()
     val showMaterials: Boolean = false
+
+    var isSyncing by mutableStateOf(false)
+        private set
+
     init {
         loadOrders()
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPTransitOrderMaterialUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
     }
 
     fun onSearchTextEntered(text: String) {

@@ -41,6 +41,7 @@ import com.composables.icons.lucide.Car
 import com.composables.icons.lucide.Lucide
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
 import net.gbs.gbswarehouse.TopBar
@@ -61,13 +62,20 @@ fun IssuingSalesOrdersScreen(
         TopBar(title = stringResource(R.string.issuing), subtitle = stringResource(R.string.finished_goods_feed_issuing), accent = accent,
             onBack = { navController.popBackStack() })
 
-        // Search
-        SearchBox(
-            value = state.orderSearch,
-            onValueChange = { viewModel.onEvent(IssueOrdersListEvent.OnSearchTextChanged(it)) },
-            placeholder = stringResource(R.string.search_by_number),
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = state.orderSearch,
+                onValueChange = { viewModel.onEvent(IssueOrdersListEvent.OnSearchTextChanged(it)) },
+                placeholder = stringResource(R.string.search_by_number),
+                modifier = searchModifier
+            )
+        }
 
         // Count
         Row(

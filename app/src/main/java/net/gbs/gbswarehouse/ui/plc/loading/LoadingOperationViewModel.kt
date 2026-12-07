@@ -31,7 +31,6 @@ class LoadingOperationViewModel @Inject constructor(
     val canUpdateSettings: Boolean get() = loginManager.getPermissions().isConveyorLoadingUpdateSettings
     val canDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingDamagedBags
     val canConfirmDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingConfirmDamagedBags
-    val canReturnDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingReturnDamagedBags
     val canSkipDamagedReturn: Boolean get() = loginManager.getPermissions().isConveyorLoadingSkipDamagedReturn
 
     private val _operation = MutableStateFlow<LoadingOperation?>(null)
@@ -76,7 +75,7 @@ class LoadingOperationViewModel @Inject constructor(
 
         val cached = useCases.getCachedLoadingOrders()
         val match = cached?.firstOrNull { order ->
-            (op.orderId > 0 && order.id == op.orderId) ||
+            (op.orderId > 0 && order.id == op.orderId.toLong()) ||
                 (op.orderNumber.isNotBlank() && order.orderNumber == op.orderNumber)
         }
         if (match != null) {
@@ -119,7 +118,7 @@ class LoadingOperationViewModel @Inject constructor(
     fun manualStop() = runCommand { useCases.manualStopConveyor(_operation.value?.conveyorId ?: -1) }
 
     fun reportFailure(reason: String) =
-        runCommand { useCases.reportLoadingFailure(it, reason) }
+        runCommand { useCases.reportFailure(it, reason) }
 
     fun clearError() {
         _errorMessage.value = null

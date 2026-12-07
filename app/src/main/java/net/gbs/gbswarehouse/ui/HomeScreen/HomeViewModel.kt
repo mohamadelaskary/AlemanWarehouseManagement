@@ -57,7 +57,7 @@ class HomeViewModel @Inject constructor(
             "plc" -> permissions.isConveyorLoadingView || permissions.isConveyorLoadingStart || permissions.isConveyorLoadingPause ||
                     permissions.isConveyorLoadingResume || permissions.isConveyorLoadingStop || permissions.isConveyorLoadingManualControl ||
                     permissions.isConveyorLoadingResetFault || permissions.isConveyorLoadingUpdateSettings || permissions.isConveyorLoadingDamagedBags ||
-                    permissions.isConveyorLoadingConfirmDamagedBags || permissions.isConveyorLoadingReturnDamagedBags || permissions.isConveyorLoadingSkipDamagedReturn
+                    permissions.isConveyorLoadingConfirmDamagedBags || permissions.isConveyorLoadingSkipDamagedReturn
             else -> true
         }
     }

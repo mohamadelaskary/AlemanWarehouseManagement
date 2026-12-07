@@ -504,8 +504,9 @@ fun ReceivingSparePartsFromProductionDetailsScreen(
                         ),
                         accent = accent,
                         doneLabel = doneLabel,
+                        isAdded = state.addedItems.any { it.reservationItem == m.reservationItem },
                         onClick = {
-                            viewModel.onEvent(ReceivingSparePartsFromProductionDetailsEvent.OnMaterialSelected(m.materialCode ?: ""))
+                            viewModel.onEvent(ReceivingSparePartsFromProductionDetailsEvent.OnMaterialSelected(m.materialCode ?: "", m.reservationItem))
                             matDlg = false
                         }
                     )
@@ -883,6 +884,7 @@ fun MaterialDialogItem(
     mat: SparePartsMaterial,
     accent: Color,
     doneLabel: String,
+    isAdded: Boolean = false,
     onClick: () -> Unit
 ) {
     val colors = AppTheme.colors
@@ -890,18 +892,21 @@ fun MaterialDialogItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(colors.dark)
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.dark)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(all = 11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = mat.materialCode,
-                color = accent,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = mat.materialCode,
+                    color = if (isAdded) colors.succ else accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(text = mat.uom, color = colors.muted, fontSize = 10.sp)
         }
         Spacer(Modifier.height(4.dp))

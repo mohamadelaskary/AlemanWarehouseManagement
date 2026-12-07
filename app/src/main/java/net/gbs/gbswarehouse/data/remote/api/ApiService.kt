@@ -400,6 +400,12 @@ interface ApiService {
         @Body body: ConfirmDamagedBagsRequestDto
     ): Response<MobileResponseDto>
 
+    @POST("api/Conveyors/StartReplacement/{runId}")
+    suspend fun startReplacement(@Path("runId") runId: String): Response<MobileResponse<LoadingRunDto>>
+
+    @POST("api/Conveyors/SkipReplacement/{runId}")
+    suspend fun skipReplacement(@Path("runId") runId: String): Response<MobileResponse<LoadingRunDto>>
+
     @GET("api/Conveyors/GetConveyorSettings/{conveyorId}")
     suspend fun getConveyorSettings(@Path("conveyorId") conveyorId: String): Response<MobileResponse<ConveyorSettingsDto>>
 
@@ -443,5 +449,39 @@ interface ApiService {
 
     @GET("api/AccountHH/AppVersion")
     suspend fun getAppVersion(): Response<com.google.gson.JsonObject>
+
+    // ERP Master Data Sync Endpoints
+    @POST("api/ErpMasterData/Sync/SAPPurchaseOrderRawMaterial")
+    suspend fun syncSAPPurchaseOrderRawMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPPurchaseOrderSpareParts")
+    suspend fun syncSAPPurchaseOrderSpareParts(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPPurchaseOrderPackagingMaterial")
+    suspend fun syncSAPPurchaseOrderPackagingMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPPurchaseOrderPoultryMaterial")
+    suspend fun syncSAPPurchaseOrderPoultryMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPProductionOrderFeedMaterial")
+    suspend fun syncSAPProductionOrderFeedMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPProductionOrderPlasticMaterial")
+    suspend fun syncSAPProductionOrderPlasticMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPReturnOrderSpareParts")
+    suspend fun syncSAPReturnOrderSpareParts(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPTransitOrderMaterial")
+    suspend fun syncSAPTransitOrderMaterial(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPSalesOrderFeedItems")
+    suspend fun syncSAPSalesOrderFeedItems(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPSalesOrderPlasticItems")
+    suspend fun syncSAPSalesOrderPlasticItems(): Response<MobileResponse<Unit>>
+
+    @POST("api/ErpMasterData/Sync/SAPTransferOrderMaterial")
+    suspend fun syncSAPTransferOrderMaterial(): Response<MobileResponse<Unit>>
 
 }

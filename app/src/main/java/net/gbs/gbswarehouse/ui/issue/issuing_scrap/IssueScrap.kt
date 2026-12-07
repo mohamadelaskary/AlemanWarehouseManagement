@@ -265,7 +265,10 @@ fun IssueScrapScreen(navController: NavController) {
                     it.description?.contains(state.matSearchText, true) == true 
                 }
                 itemsIndexed(filtered) { _, stock ->
-                    ScrapMaterialDialogItem(stock, accent) {
+                    ScrapMaterialDialogItem(
+                        stock, accent,
+                        isAdded = state.addedLines.any { it.materialCode == stock.materialCode }
+                    ) {
                         viewModel.onEvent(IssueScrapEvent.OnMaterialSelected(stock))
                     }
                     Spacer(Modifier.height(6.dp))
@@ -523,18 +526,21 @@ fun CostCenterSearchableSpinner(
 }
 
 @Composable
-fun ScrapMaterialDialogItem(stock: SAPMaterialBatchValuationStock, accent: Color, onClick: () -> Unit) {
+fun ScrapMaterialDialogItem(stock: SAPMaterialBatchValuationStock, accent: Color, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.card, RoundedCornerShape(10.dp))
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.card, RoundedCornerShape(10.dp))
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stock.materialCode ?: "", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stock.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
             Text("${stock.quantity ?: 0} ${stock.unitOfMeasure ?: ""}", color = colors.muted, fontSize = 11.sp)
         }
         Spacer(Modifier.height(4.dp))

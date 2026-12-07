@@ -371,8 +371,11 @@ fun ReceivingPoultryFromVendorDetailsScreen(
                 stringResource(R.string.search_for_item), Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    PoultryMaterialDialogItem(m, accent, doneLabel) {
-                        viewModel.onEvent(ReceivingPoultryFromVendorEvent.OnMaterialSelected(m.materialCode ?: ""))
+                    PoultryMaterialDialogItem(
+                        m, accent, doneLabel,
+                        isAdded = state.addedItems.any { it.purchaseOrderItem == m.poItemNumber }
+                    ) {
+                        viewModel.onEvent(ReceivingPoultryFromVendorEvent.OnMaterialSelected(m.materialCode ?: "", m.poItemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))
@@ -1021,15 +1024,19 @@ private fun Chip(text: String) {
 }
 
 @Composable
-fun PoultryMaterialDialogItem(mat: PoultryMaterialsPurchaseOrderItem, accent: Color, doneLabel: String, onClick: () -> Unit) {
+fun PoultryMaterialDialogItem(mat: PoultryMaterialsPurchaseOrderItem, accent: Color, doneLabel: String, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(colors.dark).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.dark)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }.padding(all = 11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(mat.materialCode ?: "", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(mat.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
             Text("#${mat.poNumber ?: ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))

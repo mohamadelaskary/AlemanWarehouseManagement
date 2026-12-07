@@ -5,7 +5,7 @@ import net.gbs.gbswarehouse.domain.model.Warehouse
 sealed class ReceivingPackagingMaterialsFromVendorEvent {
     data class OnScreenLoaded(val poNumber: String) : ReceivingPackagingMaterialsFromVendorEvent()
     data class OnMaterialCodeInputEntered(val materialCode: String) : ReceivingPackagingMaterialsFromVendorEvent()
-    data class OnMaterialSelected(val materialCode: String) : ReceivingPackagingMaterialsFromVendorEvent()
+    data class OnMaterialSelected(val materialCode: String, val poItemNumber: String? = null) : ReceivingPackagingMaterialsFromVendorEvent()
     data class OnMaterialSearchTextEntered(val text: String) : ReceivingPackagingMaterialsFromVendorEvent()
     data class OnQuantityEntered(val quantity: String) : ReceivingPackagingMaterialsFromVendorEvent()
     data class OnWarehouseSelected(val warehouse: Warehouse) : ReceivingPackagingMaterialsFromVendorEvent()

@@ -244,5 +244,17 @@ class ReceivingRepositoryImpl @Inject constructor(
     override suspend fun createBlindReceive(request: CreateBlindReceiveRequestDto): NetworkResult<CreateBlindReceiveResult> {
         return safeApiCall { api.createBlindReceive(request) }.map { response -> response.data!!.toDomain() }
     }
+
+    override suspend fun syncSAPPurchaseOrderRawMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPPurchaseOrderRawMaterial() }.map { Unit }
+    override suspend fun syncSAPPurchaseOrderSpareParts(): NetworkResult<Unit> = safeApiCall { api.syncSAPPurchaseOrderSpareParts() }.map { Unit }
+    override suspend fun syncSAPPurchaseOrderPackagingMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPPurchaseOrderPackagingMaterial() }.map { Unit }
+    override suspend fun syncSAPPurchaseOrderPoultryMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPPurchaseOrderPoultryMaterial() }.map { Unit }
+    override suspend fun syncSAPProductionOrderFeedMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPProductionOrderFeedMaterial() }.map { Unit }
+    override suspend fun syncSAPProductionOrderPlasticMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPProductionOrderPlasticMaterial() }.map { Unit }
+    override suspend fun syncSAPReturnOrderSpareParts(): NetworkResult<Unit> = safeApiCall { api.syncSAPReturnOrderSpareParts() }.map { Unit }
+    override suspend fun syncSAPTransitOrderMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPTransitOrderMaterial() }.map { Unit }
+    override suspend fun syncSAPSalesOrderFeedItems(): NetworkResult<Unit> = safeApiCall { api.syncSAPSalesOrderFeedItems() }.map { Unit }
+    override suspend fun syncSAPSalesOrderPlasticItems(): NetworkResult<Unit> = safeApiCall { api.syncSAPSalesOrderPlasticItems() }.map { Unit }
+    override suspend fun syncSAPTransferOrderMaterial(): NetworkResult<Unit> = safeApiCall { api.syncSAPTransferOrderMaterial() }.map { Unit }
 }
 

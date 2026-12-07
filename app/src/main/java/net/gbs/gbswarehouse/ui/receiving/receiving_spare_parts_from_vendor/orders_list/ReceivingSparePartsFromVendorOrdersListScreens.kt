@@ -55,6 +55,7 @@ import net.gbs.gbswarehouse.Order
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.Pill
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.PurchaseOrder
@@ -91,14 +92,21 @@ fun ReceivingSparePartsFromVendorListScreen(
             transfersCount = transfersCount
         )
 
-        // Search
-        SearchBox(
-            value = state.searchText,
-            onValueChange = { viewModel.onEvent(ReceivingSparePartsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
-            onSearchButtonClicked = { /* already filtered on change */ },
-            placeholder = stringResource(R.string.search_by_number),
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = state.searchText,
+                onValueChange = { viewModel.onEvent(ReceivingSparePartsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
+                onSearchButtonClicked = { /* already filtered on change */ },
+                placeholder = stringResource(R.string.search_by_number),
+                modifier = searchModifier
+            )
+        }
 
         // Count
         Row(

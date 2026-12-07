@@ -62,7 +62,6 @@ data class PermissionsDto(
     val isConveyorLoadingUpdateSettings: Boolean?,
     val isConveyorLoadingDamagedBags: Boolean?,
     val isConveyorLoadingConfirmDamagedBags: Boolean?,
-    val isConveyorLoadingReturnDamagedBags: Boolean?,
     val isConveyorLoadingSkipDamagedReturn: Boolean?,
     val erpMode: String?,
     val requiresErpCredentials: Boolean?

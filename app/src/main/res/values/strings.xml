@@ -488,4 +488,21 @@
     <string name="material_already_scanned_with_different_qty">Material is already scanned with different quantity: %s. Do you want to send new or cancel?</string>
     <string name="transfer_order_details">Transfer Order Details</string>
     <string name="avail">Avail: %1$s %2$s</string>
+    <string name="conveyor_settings_title">Conveyor Settings - %1$s</string>
+    <string name="belt_speed_cm_s">Belt Speed (cm/s)</string>
+    <string name="stop_delay_sec">Stop Delay (sec)</string>
+    <string name="min_gap_cm">Min Gap Between Bags (cm)</string>
+    <string name="sensor_off_filter_ms">Sensor Off Filter (ms)</string>
+    <string name="merge_window_ms">Merge Window (ms)</string>
+    <string name="noise_max_ms">Noise Max (ms)</string>
+    <string name="jog_max_run_sec">Jog Max Run (sec)</string>
+    <string name="awaiting_replacement_qty">Awaiting replacement bags (%1$d)</string>
+    <string name="load_replacements_qty">Load replacements (%1$d)</string>
+    <string name="skip_replacements">Skip replacements</string>
+    <string name="confirm_skip_replacements">Are you sure you want to skip loading replacement bags?</string>
+    <string name="yes">Yes</string>
+    <string name="select_damage_reason_error">Please select a damage reason</string>
+    <string name="other_reason_note_error">Please enter a note when selecting \'Other\' reason</string>
+    <string name="quantity_exceeds_available">Requested quantity exceeds available quantity (%1$d)</string>
+    <string name="no_network_connection">No network connection</string>
 </resources>

@@ -60,7 +60,6 @@ class LoginManagerImpl @Inject constructor(
         private const val PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS = "isConveyorLoadingConfirmDamagedBags"
         private const val PERM_BLIND_ISSUE = "isBlindIssue"
         private const val PERM_BIN_TRANSFER = "isBinTransfer"
-        private const val PERM_CONVEYOR_LOADING_RETURN_DAMAGED = "isConveyorLoadingReturnDamagedBags"
         private const val PERM_CONVEYOR_LOADING_SKIP_DAMAGED = "isConveyorLoadingSkipDamagedReturn"
         private const val PERM_ERP_MODE = "erpMode"
         private const val PERM_REQUIRES_ERP = "requiresErpCredentials"
@@ -127,7 +126,6 @@ class LoginManagerImpl @Inject constructor(
             isConveyorLoadingUpdateSettings = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_UPDATE_SETTINGS, false),
             isConveyorLoadingDamagedBags = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_DAMAGED_BAGS, false),
             isConveyorLoadingConfirmDamagedBags = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS, false),
-            isConveyorLoadingReturnDamagedBags = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_RETURN_DAMAGED, false),
             isConveyorLoadingSkipDamagedReturn = sharedPreferences.getBoolean(PERM_CONVEYOR_LOADING_SKIP_DAMAGED, false),
             erpMode = sharedPreferences.getString(PERM_ERP_MODE, "") ?: "",
             requiresErpCredentials = sharedPreferences.getBoolean(PERM_REQUIRES_ERP, false)
@@ -190,7 +188,6 @@ class LoginManagerImpl @Inject constructor(
                 .putBoolean(PERM_CONVEYOR_LOADING_UPDATE_SETTINGS, permissions.isConveyorLoadingUpdateSettings)
                 .putBoolean(PERM_CONVEYOR_LOADING_DAMAGED_BAGS, permissions.isConveyorLoadingDamagedBags)
                 .putBoolean(PERM_CONVEYOR_LOADING_CONFIRM_DAMAGED_BAGS, permissions.isConveyorLoadingConfirmDamagedBags)
-                .putBoolean(PERM_CONVEYOR_LOADING_RETURN_DAMAGED, permissions.isConveyorLoadingReturnDamagedBags)
                 .putBoolean(PERM_CONVEYOR_LOADING_SKIP_DAMAGED, permissions.isConveyorLoadingSkipDamagedReturn)
                 .putString(PERM_ERP_MODE, permissions.erpMode)
                 .putBoolean(PERM_REQUIRES_ERP, permissions.requiresErpCredentials)

@@ -155,7 +155,7 @@ fun HomeScreen(navController: NavController) {
                             navController.navigate(
                                 when (id) {
                                     "audit" -> Screens.AuditOrders.createRoute()
-                                    "plc" -> Screens.LoadingOrders.createRoute()
+                                    "plc" -> Screens.LoadingConveyors.createRoute()
                                     else -> Screens.SubMenu.createRoute(id)
                                 }
                             )

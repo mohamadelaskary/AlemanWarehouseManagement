@@ -557,6 +557,7 @@ data class ReceiveFinishedGoodsPlasticResultDto(
 @Serializable
 data class FinishedGoodsPlasticProductionOrderDto(
     val orderNumber: String = "",
+    @SerializedName("orderDescription") var orderDescription: String? = null,
     val productionOrderItems: List<FinishedGoodsPlasticProductionOrderItemDto> = emptyList()
 )
 
@@ -585,6 +586,7 @@ data class ReceiveFinishedGoodsFeedResultDto(
 data class FinishedGoodsFeedProductionOrderDto(
     val orderNumber: String = "",
     val companyCode: String = "",
+    @SerializedName("orderDescription") var orderDescription: String? = null,
     val productionOrderItems: List<FinishedGoodsFeedProductionOrderItemDto> = emptyList()
 )
 
@@ -613,61 +615,61 @@ data class GetProductionOrderReqDto(
 
 @Serializable
 data class PutAwayOrderDto(
-    @SerializedName("orderNumber") val orderNumber: String,
-    @SerializedName("receiptType") val receiptType: String,
-    @SerializedName("itemCount") val itemCount: Int,
-    @SerializedName("earliestReceivedAt") val earliestReceivedAt: String,
+    @SerializedName("orderNumber") val orderNumber: String? = null,
+    @SerializedName("receiptType") val receiptType: String? = null,
+    @SerializedName("itemCount") val itemCount: Int = 0,
+    @SerializedName("earliestReceivedAt") val earliestReceivedAt: String? = null,
     @SerializedName("materialCode") val materialCode: String? = null,
     @SerializedName("materialDescription") val materialDescription: String? = null,
     @SerializedName("materialName") val materialName: String? = null,
     @SerializedName("remainingQuantity") val remainingQuantity: Double? = null,
     @SerializedName("carNo") val carNo: String? = null,
     @SerializedName("carNumber") val carNumber: String? = null,
-    @SerializedName("lines") val lines: List<PutAwayOrderLineDto> = emptyList()
+    @SerializedName("lines") val lines: List<PutAwayOrderLineDto>? = emptyList()
 )
 
 @Serializable
 data class PutAwayOrderLineDto(
-    @SerializedName("goodsReceiptLineId") val goodsReceiptLineId: Int,
-    @SerializedName("goodsReceiptId") val goodsReceiptId: Int,
-    @SerializedName("receiptNo") val receiptNo: String,
-    @SerializedName("receiptType") val receiptType: String,
-    @SerializedName("materialCode") val materialCode: String,
+    @SerializedName("goodsReceiptLineId") val goodsReceiptLineId: Int = 0,
+    @SerializedName("goodsReceiptId") val goodsReceiptId: Int = 0,
+    @SerializedName("receiptNo") val receiptNo: String? = null,
+    @SerializedName("receiptType") val receiptType: String? = null,
+    @SerializedName("materialCode") val materialCode: String? = null,
     @SerializedName("materialDescription") val materialDescription: String? = null,
     @SerializedName("materialName") val materialName: String? = null,
-    @SerializedName("plantCode") val plantCode: String,
-    @SerializedName("warehouseCode") val warehouseCode: String,
-    @SerializedName("purchaseOrder") val purchaseOrder: String,
-    @SerializedName("purchaseOrderItem") val purchaseOrderItem: String,
-    @SerializedName("uom") val uom: String,
-    @SerializedName("receivedQuantity") val receivedQuantity: Double,
-    @SerializedName("putAwayQuantity") val putAwayQuantity: Double,
-    @SerializedName("remainingQuantity") val remainingQuantity: Double,
-    @SerializedName("batch") val batch: String?,
-    @SerializedName("expirationDate") val expirationDate: String?,
-    @SerializedName("receivedAt") val receivedAt: String,
+    @SerializedName("plantCode") val plantCode: String? = null,
+    @SerializedName("warehouseCode") val warehouseCode: String? = null,
+    @SerializedName("purchaseOrder") val purchaseOrder: String? = null,
+    @SerializedName("purchaseOrderItem") val purchaseOrderItem: String? = null,
+    @SerializedName("uom") val uom: String? = null,
+    @SerializedName("receivedQuantity") val receivedQuantity: Double = 0.0,
+    @SerializedName("putAwayQuantity") val putAwayQuantity: Double = 0.0,
+    @SerializedName("remainingQuantity") val remainingQuantity: Double = 0.0,
+    @SerializedName("batch") val batch: String? = null,
+    @SerializedName("expirationDate") val expirationDate: String? = null,
+    @SerializedName("receivedAt") val receivedAt: String? = null,
     @SerializedName("carNo") val carNo: String? = null,
     @SerializedName("carNumber") val carNumber: String? = null
 )
 
 @Serializable
 data class StorageBinLocationDto(
-    val storageBinId: Int,
-    val storageBinCode: String,
-    val storageBinName: String,
-    val sectionId: Int,
-    val sectionCode: String,
-    val sectionName: String,
-    val roadId: Int,
-    val roadCode: String,
-    val roadName: String,
-    val logisticsAreaId: Int,
-    val logisticsAreaCode: String,
-    val logisticsAreaName: String,
-    val warehouseId: Int,
-    val warehouseCode: String,
-    val warehouseDescription: String,
-    val plantCode: String
+    val storageBinId: Int = 0,
+    val storageBinCode: String? = null,
+    val storageBinName: String? = null,
+    val sectionId: Int = 0,
+    val sectionCode: String? = null,
+    val sectionName: String? = null,
+    val roadId: Int = 0,
+    val roadCode: String? = null,
+    val roadName: String? = null,
+    val logisticsAreaId: Int = 0,
+    val logisticsAreaCode: String? = null,
+    val logisticsAreaName: String? = null,
+    val warehouseId: Int = 0,
+    val warehouseCode: String? = null,
+    val warehouseDescription: String? = null,
+    val plantCode: String? = null
 )
 
 @Serializable

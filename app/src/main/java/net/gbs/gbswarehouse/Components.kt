@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
@@ -462,6 +463,56 @@ fun SearchBox(value: String, onValueChange: (String) -> Unit, placeholder: Strin
                 modifier = Modifier.clickable { onValueChange("") }.padding(4.dp))
         }
 
+    }
+}
+
+/**
+ * Row that places a search field next to two actions:
+ *  - Refresh: reload the list from the server.
+ *  - Sync with SAP: trigger the ERP master data sync, then refresh the list.
+ *
+ * The [searchContent] slot lets each screen keep using its own SearchBox variant.
+ */
+@Composable
+fun SearchAndSyncRow(
+    accent: Color,
+    isSyncing: Boolean,
+    onSync: () -> Unit,
+    modifier: Modifier = Modifier,
+    searchContent: @Composable (Modifier) -> Unit
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            searchContent(Modifier.fillMaxWidth())
+        }
+        IconButton(
+            onClick = onSync,
+            enabled = !isSyncing,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(colors.card)
+                .border(1.dp, colors.border, CircleShape)
+        ) {
+            if (isSyncing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = accent
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Sync,
+                    contentDescription = "Sync with SAP",
+                    tint = accent
+                )
+            }
+        }
     }
 }
 @Composable

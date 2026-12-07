@@ -95,17 +95,6 @@ fun LoadingOrdersScreen(
 
             MarginVertical(4.dp)
 
-            FullBtn(
-                label = stringResource(R.string.plc_conveyors),
-                color = PLC_ACCENT,
-                onClick = { navController.navigate(Screens.LoadingConveyors.createRoute()) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
-
-            MarginVertical(12.dp)
-
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -137,7 +126,7 @@ fun LoadingOrdersScreen(
                                 order = order,
                                 onClick = {
                                     navController.navigate(
-                                        Screens.LoadingOrderDetails.createRoute(order.id)
+                                        Screens.LoadingOrderDetails.createRoute(order.id.toInt())
                                     )
                                 }
                             )

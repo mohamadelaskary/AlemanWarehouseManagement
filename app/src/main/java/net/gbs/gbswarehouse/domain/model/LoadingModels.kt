@@ -42,7 +42,9 @@ data class OrderItem(
     val plantCode: String? = null,
     val bagLengthMm: Int = 0,
     val bagWeightKg: Double = 0.0,
-    val remainingSuggestedBags: Int = 0
+    val remainingSuggestedBags: Int = 0,
+    val availableBags: Int? = null,
+    val loadingStatus: String? = null
 ) {
     val remainingQuantity: Int get() = (requiredQuantity - loadedQuantity).coerceAtLeast(0)
 
@@ -51,7 +53,7 @@ data class OrderItem(
 }
 
 data class LoadingOrder(
-    val id: Int,
+    val id: Long,
     val orderNumber: String,
     val vehicleNumber: String,
     val items: List<OrderItem>,
@@ -59,7 +61,8 @@ data class LoadingOrder(
     val shippingPointCode: String? = null,
     val workerGroupCode: String? = null,
     val createdAt: String? = null,
-    val orderType: String? = null
+    val orderType: String? = null,
+    val loadingStatus: String? = null
 )
 
 data class Conveyor(
@@ -82,13 +85,21 @@ data class Conveyor(
     val loadedQty: Int = 0,
     val targetQty: Int = 0,
     val damagedQty: Int = 0,
-    val awaitingDamageConfirmation: Boolean = false
+    val awaitingDamageConfirmation: Boolean = false,
+    val runStatus: String? = null,
+    val parentRunId: String? = null,
+    val returnStatus: String? = null,
+    val returnedQty: Int = 0,
+    val awaitingReplacement: Boolean = false
 ) {
     val isAvailable: Boolean
-        get() = online && (status == ConveyorStatus.IDLE || status == ConveyorStatus.COMPLETED)
+        get() = online && (status == ConveyorStatus.IDLE || status == ConveyorStatus.COMPLETED) && !holdsConveyor
 
     val hasFault: Boolean
         get() = faultCode != 0 || !faultText.isNullOrBlank() || !faultName.isNullOrBlank()
+
+    val holdsConveyor: Boolean
+        get() = awaitingDamageConfirmation || awaitingReplacement
 }
 
 data class LoadingOperation(
@@ -105,7 +116,12 @@ data class LoadingOperation(
     val status: ConveyorStatus,
     val failureReason: String? = null,
     val salesOrderItem: String? = null,
-    val materialCode: String? = null
+    val materialCode: String? = null,
+    val runStatus: String? = null,
+    val parentRunId: String? = null,
+    val returnStatus: String? = null,
+    val returnedQty: Int = 0,
+    val awaitingReplacement: Boolean = false
 ) {
     val remainingQuantity: Int get() = (requiredQuantity - loadedQuantity).coerceAtLeast(0)
     val progress: Float
@@ -114,11 +130,19 @@ data class LoadingOperation(
 
     val isFinished: Boolean
         get() = status == ConveyorStatus.COMPLETED || status == ConveyorStatus.ERROR
+
+    val holdsConveyor: Boolean
+        get() = awaitingReplacement
 }
 
 data class ConveyorSettings(
     val beltSpeedMmPerSec: Int,
-    val stopDelaySec: Int
+    val stopDelaySec: Int,
+    val minGapMm: Int = 0,
+    val sensorOffFilterMs: Int? = null,
+    val mergeWindowMs: Int? = null,
+    val noiseMaxMs: Int? = null,
+    val jogMaxRunSec: Int? = null
 )
 
 data class BagType(

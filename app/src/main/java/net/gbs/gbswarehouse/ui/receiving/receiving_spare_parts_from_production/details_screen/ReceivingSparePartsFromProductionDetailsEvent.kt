@@ -8,7 +8,7 @@ sealed class ReceivingSparePartsFromProductionDetailsEvent {
     data class OnScreenLoaded(val orderData: String,val returnReason:String) : ReceivingSparePartsFromProductionDetailsEvent()
     data class OnMaterialCodeInputEntered(val barcode: String) : ReceivingSparePartsFromProductionDetailsEvent()
     data class OnMaterialSearchTextChanged(val text: String) : ReceivingSparePartsFromProductionDetailsEvent()
-    data class OnMaterialSelected(val materialCode: String) : ReceivingSparePartsFromProductionDetailsEvent()
+    data class OnMaterialSelected(val materialCode: String, val reservationItem: String? = null) : ReceivingSparePartsFromProductionDetailsEvent()
     data class OnQuantityEntered(val quantity: String) : ReceivingSparePartsFromProductionDetailsEvent()
     data class OnWarehouseSelected(val warehouse: Warehouse) : ReceivingSparePartsFromProductionDetailsEvent()
     data class OnWarehouseSearchTextChanged(val text: String) : ReceivingSparePartsFromProductionDetailsEvent()

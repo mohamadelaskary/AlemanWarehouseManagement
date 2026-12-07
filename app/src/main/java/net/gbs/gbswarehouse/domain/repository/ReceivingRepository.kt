@@ -74,5 +74,18 @@ interface ReceivingRepository {
     suspend fun getBlindReceiveQualityDecisions(): NetworkResult<List<QualityDecision>>
     suspend fun getUserPlants(): NetworkResult<List<Plant>>
     suspend fun createBlindReceive(request: CreateBlindReceiveRequestDto): NetworkResult<CreateBlindReceiveResult>
+
+    // ERP Sync
+    suspend fun syncSAPPurchaseOrderRawMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPPurchaseOrderSpareParts(): NetworkResult<Unit>
+    suspend fun syncSAPPurchaseOrderPackagingMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPPurchaseOrderPoultryMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPProductionOrderFeedMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPProductionOrderPlasticMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPReturnOrderSpareParts(): NetworkResult<Unit>
+    suspend fun syncSAPTransitOrderMaterial(): NetworkResult<Unit>
+    suspend fun syncSAPSalesOrderFeedItems(): NetworkResult<Unit>
+    suspend fun syncSAPSalesOrderPlasticItems(): NetworkResult<Unit>
+    suspend fun syncSAPTransferOrderMaterial(): NetworkResult<Unit>
 }
 

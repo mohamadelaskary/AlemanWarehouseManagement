@@ -193,6 +193,7 @@ data class TransitOrderMaterialLine(
 
 data class FinishedGoodsPlasticProductionOrder(
     val orderNumber: String,
+    val orderDescription: String? = null,
     val productionOrderItems: List<FinishedGoodsPlasticProductionOrderItem>
 )
 
@@ -213,6 +214,7 @@ data class FinishedGoodsPlasticProductionOrderItem(
 
 data class FinishedGoodsFeedProductionOrder(
     val orderNumber: String,
+    val orderDescription: String? = null,
     val productionOrderItems: List<FinishedGoodsFeedProductionOrderItem>
 )
 

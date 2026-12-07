@@ -10,14 +10,18 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.TransferOrder
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetTransferOrdersUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.SyncSAPTransferOrderMaterialUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class IssuingTransferPlantsOrdersViewModel @Inject constructor(
-    private val getTransferOrdersUseCase: GetTransferOrdersUseCase
+    private val getTransferOrdersUseCase: GetTransferOrdersUseCase,
+    private val syncSAPTransferOrderMaterialUseCase: SyncSAPTransferOrderMaterialUseCase
 ): ViewModel() {
     var orders by mutableStateOf<List<TransferOrder>>(emptyList())
     var isLoading by mutableStateOf(false)
+    var isSyncing by mutableStateOf(false)
+        private set
     var errorMessage by mutableStateOf<String?>(null)
     var orderSearch by mutableStateOf("")
     var expandedCarNumbers by mutableStateOf<Set<String>>(emptySet())
@@ -32,6 +36,18 @@ class IssuingTransferPlantsOrdersViewModel @Inject constructor(
 
     init {
         loadOrders()
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPTransferOrderMaterialUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
     }
 
     fun loadOrders() {

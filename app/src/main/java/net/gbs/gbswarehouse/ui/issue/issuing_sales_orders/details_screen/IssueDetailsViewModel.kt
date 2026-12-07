@@ -48,28 +48,44 @@ class IssueDetailsViewModel @Inject constructor(
         onEvent(IssueDetailsEvent.OnBarcodeScanned(code))
     }
 
+    /**
+     * Resolves a scanned material code against the order lines. When more than one line
+     * shares the same material code the material picker is opened, pre-filled with the
+     * scanned code, so the user can choose the required line.
+     */
+    private fun handleScannedMaterial(code: String) {
+        val matches = _state.value.order?.lines.orEmpty().filter { it.materialCode == code }
+        when {
+            matches.isEmpty() -> _state.update {
+                it.copy(
+                    error = Message.Resource(R.string.material_not_found_in_list),
+                    showMaterialDialog = false
+                )
+            }
+            matches.size == 1 -> onEvent(IssueDetailsEvent.OnMaterialSelected(matches.first()))
+            else -> _state.update {
+                it.copy(
+                    showMaterialDialog = true,
+                    materialSearchText = code,
+                    filteredMaterials = matches
+                )
+            }
+        }
+    }
+
     fun onEvent(event: IssueDetailsEvent) {
         when (event) {
             is IssueDetailsEvent.LoadOrderDetails -> loadOrderDetails(event.carNo)
             is IssueDetailsEvent.OnBarcodeScanned -> {
                 if (_state.value.selectedMaterial == null) {
-                    val material = _state.value.order?.lines?.find { it.materialCode == event.code }
-                    if (material != null) {
-                        onEvent(IssueDetailsEvent.OnMaterialSelected(material))
-                    } else {
-                        _state.update {
-                            it.copy(
-                                error = Message.Resource(R.string.material_not_found_in_list),
-                                showMaterialDialog = false
-                            )
-                        }
-                    }
+                    handleScannedMaterial(event.code)
                 } else if (_state.value.binData == null || _state.value.binInput.isEmpty()) {
                     scanBin(event.code)
                 } else {
-                    val material = _state.value.order?.lines?.find { it.materialCode == event.code }
-                    if (material != null) {
-                        onEvent(IssueDetailsEvent.OnMaterialSelected(material))
+                    val hasMatch = _state.value.order?.lines.orEmpty()
+                        .any { it.materialCode == event.code }
+                    if (hasMatch) {
+                        handleScannedMaterial(event.code)
                     } else {
                         scanBin(event.code)
                     }
@@ -175,7 +191,10 @@ class IssueDetailsViewModel @Inject constructor(
     }
 
     private fun selectMaterial(item: FinishedGoodsFeedItem) {
-        val alreadyAdded = _state.value.addedItems.any { it.materialCode == item.materialCode }
+        val alreadyAdded = _state.value.addedItems.any {
+            it.orderNumber == (item.salesOrder ?: _state.value.order?.salesOrder ?: "") &&
+                it.itemNumber == (item.itemNo ?: "")
+        }
         if (alreadyAdded) {
             _state.update {
                 it.copy(

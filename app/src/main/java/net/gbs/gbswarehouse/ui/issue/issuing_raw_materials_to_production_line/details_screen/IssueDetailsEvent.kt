@@ -26,7 +26,7 @@ sealed class IssueDetailsEvent {
     
     data class OnQtyChanged(val text: String) : IssueDetailsEvent()
     data class OnNotesChanged(val notes: String) : IssueDetailsEvent()
-    data class OnDeleteLine(val materialCode: String) : IssueDetailsEvent()
+    data class OnDeleteLine(val index: Int) : IssueDetailsEvent()
     data class OnEditLine(val addedLine: TransferToProductionLineDto) : IssueDetailsEvent()
     data class OnWorkersGroupSelected(val it: WorkersGroup): IssueDetailsEvent()
     data class OnWorkersGroupTextChange(val it: String): IssueDetailsEvent()

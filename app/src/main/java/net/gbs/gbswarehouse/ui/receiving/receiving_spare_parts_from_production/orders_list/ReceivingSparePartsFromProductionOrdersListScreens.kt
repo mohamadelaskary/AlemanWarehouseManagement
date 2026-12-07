@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
 import net.gbs.gbswarehouse.SearchableSpinner
@@ -101,13 +102,20 @@ fun ReceivingSparePartsFromProductionListScreen(
                 item {
                     Spacer(Modifier.height(14.dp))
 
-                    // Search Box
-                    SearchBox(
-                        value = state.searchText,
-                        onValueChange = { viewModel.onEvent(ReceivingSparePartsFromProductionOrdersListEvent.OnSearchTextChanged(it)) },
-                        placeholder = stringResource(R.string.search_by_number),
+                    // Search Box + Refresh + Sync with SAP
+                    SearchAndSyncRow(
+                        accent = accent,
+                        isSyncing = viewModel.isSyncing,
+                        onSync = { viewModel.syncData() },
                         modifier = Modifier.fillMaxWidth()
-                    )
+                    ) { searchModifier ->
+                        SearchBox(
+                            value = state.searchText,
+                            onValueChange = { viewModel.onEvent(ReceivingSparePartsFromProductionOrdersListEvent.OnSearchTextChanged(it)) },
+                            placeholder = stringResource(R.string.search_by_number),
+                            modifier = searchModifier
+                        )
+                    }
                 }
                 item {
                     Row(

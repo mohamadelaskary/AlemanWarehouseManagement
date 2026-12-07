@@ -1,5 +1,8 @@
 package net.gbs.gbswarehouse.ui.receiving.receiving_spare_parts_from_production.orders_list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,16 +13,35 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.usecase.receiving.GetSparePartsReturnMovementTypeCountsUseCase
 import net.gbs.gbswarehouse.domain.usecase.receiving.GetSparePartsReturnReservationsByMovementTypeUseCase
+import net.gbs.gbswarehouse.domain.usecase.receiving.SyncSAPReturnOrderSparePartsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class ReceivingSparePartsFromProductionOrdersListViewModel @Inject constructor(
     private val getSparePartsReturnMovementTypeCountsUseCase: GetSparePartsReturnMovementTypeCountsUseCase,
-    private val getSparePartsReturnReservationsByMovementTypeUseCase: GetSparePartsReturnReservationsByMovementTypeUseCase
+    private val getSparePartsReturnReservationsByMovementTypeUseCase: GetSparePartsReturnReservationsByMovementTypeUseCase,
+    private val syncSAPReturnOrderSparePartsUseCase: SyncSAPReturnOrderSparePartsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReceivingSparePartsFromProductionOrdersListState())
     val uiState = _uiState.asStateFlow()
+
+    var isSyncing by mutableStateOf(false)
+        private set
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPReturnOrderSparePartsUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            val selected = _uiState.value.selectedMovementType
+            loadMovementTypes()
+            selected?.let { loadOrders(it.movementType ?: "") }
+        }
+    }
 
     fun onEvent(event: ReceivingSparePartsFromProductionOrdersListEvent) {
         when (event) {

@@ -66,7 +66,7 @@ class ReceivingSparePartsFromProductionDetailsViewModel @Inject constructor(
                 }
             }
             is ReceivingSparePartsFromProductionDetailsEvent.OnMaterialSelected -> {
-                selectMaterial(event.materialCode)
+                selectMaterial(event.materialCode, event.reservationItem)
             }
             is ReceivingSparePartsFromProductionDetailsEvent.OnQuantityEntered -> {
                 _uiState.update { it.copy(quantity = event.quantity, quantityError = null) }
@@ -137,7 +137,7 @@ class ReceivingSparePartsFromProductionDetailsViewModel @Inject constructor(
                         )
                     }
                     if (result.data.size == 1) {
-                        selectMaterial(result.data[0].materialCode ?: "")
+                        selectMaterial(result.data[0].materialCode ?: "", result.data[0].reservationItem)
                     }
                 }
                 else -> {
@@ -165,9 +165,10 @@ class ReceivingSparePartsFromProductionDetailsViewModel @Inject constructor(
 //        }
 //    }
 
-    private fun selectMaterial(materialCode: String) {
+    private fun selectMaterial(materialCode: String, reservationItem: String? = null) {
         val state = _uiState.value
-        val material = state.materials.find { it.materialCode == materialCode }
+        val material = state.materials.find { reservationItem != null && it.reservationItem == reservationItem }
+            ?: state.materials.find { it.materialCode == materialCode }
         if (material != null) {
             val alreadyAdded = state.addedItems.any { it.reservationItem == material.reservationItem }
             if (alreadyAdded) {

@@ -14,7 +14,8 @@ sealed interface ReceivingSparePartsFromVendorEvent {
     data class OnEditAddedMaterialButtonClicked(val index: Int) : ReceivingSparePartsFromVendorEvent
     data object OnClearButtonClicked : ReceivingSparePartsFromVendorEvent
     data class OnMaterialSelected(
-        val materialCode: String
+        val materialCode: String,
+        val poItemNumber: String? = null
     ) : ReceivingSparePartsFromVendorEvent
     data class OnMaterialCodeInputEntered(
         val materialCode: String

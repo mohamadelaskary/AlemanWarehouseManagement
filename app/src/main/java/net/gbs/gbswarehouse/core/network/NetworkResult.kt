@@ -1,5 +1,8 @@
 package net.gbs.gbswarehouse.core.network
 
+import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.domain.model.Message
+
 sealed class NetworkResult<out T> {
 
     data class Success<T>(
@@ -19,9 +22,11 @@ sealed class NetworkResult<out T> {
     data class NetworkError(
         val message: String
     ) : NetworkResult<Nothing>()
+
     data class UnknownError(
         val message: String
     ) : NetworkResult<Nothing>()
+
     object Loading : NetworkResult<Nothing>()
 
     fun <R> map(mapper: (T) -> R): NetworkResult<R> {
@@ -35,3 +40,28 @@ sealed class NetworkResult<out T> {
         }
     }
 }
+
+/**
+ * Returns [Message.Real] with [message] for [NetworkResult.BusinessError],
+ * and [Message.Resource] pointing to [R.string.error_in_connection] for all non-business API errors
+ * (HttpError, NetworkError, UnknownError).
+ */
+val NetworkResult<*>.errorMessage: Message
+    get() = when (this) {
+        is NetworkResult.BusinessError -> Message.real(message)
+        is NetworkResult.HttpError -> Message.res(R.string.error_in_connection)
+        is NetworkResult.NetworkError -> Message.res(R.string.error_in_connection)
+        is NetworkResult.UnknownError -> Message.res(R.string.error_in_connection)
+        is NetworkResult.Success -> Message.real(message ?: "")
+        is NetworkResult.Loading -> Message.real("")
+    }
+
+/**
+ * String version of the error message for places using raw String error state.
+ * Returns [message] for [NetworkResult.BusinessError], and "خطأ في الاتصال" for non-business API errors.
+ */
+val NetworkResult<*>.errorString: String
+    get() = when (this) {
+        is NetworkResult.BusinessError -> message
+        else -> "خطأ في الاتصال"
+    }

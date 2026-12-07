@@ -252,11 +252,11 @@ fun IssueSparePartsForMaintenanceDetailsScreen(
                     if (state.addedLines.isNotEmpty()) {
                         item {
                             Section(label = stringResource(R.string.added_items), accent = accent) {
-                                state.addedLines.forEach { added ->
+                                state.addedLines.forEachIndexed { index, added ->
                                     AddedLineItem(added, accent,colors,
                                         onDelete = {
                                             viewModel.onEvent(
-                                                OnDeleteLine(it)
+                                                OnDeleteLine(index)
                                             )
                                         },
                                         onEdit = {
@@ -332,7 +332,10 @@ fun IssueSparePartsForMaintenanceDetailsScreen(
                 )
             ) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    IssuingMaterialDialogItem(m, accent,colors = colors) {
+                    IssuingMaterialDialogItem(
+                        m, accent, colors = colors,
+                        isAdded = state.addedLines.any { it.reservationItem == m.reservationItem }
+                    ) {
                         viewModel.onEvent(OnMaterialSelected(m))
                     }
                     Spacer(Modifier.height(6.dp))
@@ -480,7 +483,7 @@ fun IssuingSelectedMaterialCard(
 }
 
 @Composable
-fun AddedLineItem(added: SparePartsIssueToMaintenanceLineDto, accent: Color,colors: AppColors,onDelete:(String)->Unit, onEdit:(SparePartsIssueToMaintenanceLineDto)->Unit) {
+fun AddedLineItem(added: SparePartsIssueToMaintenanceLineDto, accent: Color,colors: AppColors,onDelete:()->Unit, onEdit:(SparePartsIssueToMaintenanceLineDto)->Unit) {
     val dims = AppTheme.dims
     Column(
         modifier = Modifier
@@ -508,7 +511,7 @@ fun AddedLineItem(added: SparePartsIssueToMaintenanceLineDto, accent: Color,colo
                 IconButton(onClick = { onEdit(added) }) {
                     Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit", tint = colors.text)
                 }
-                IconButton(onClick = { onDelete(added.materialCode) }) {
+                IconButton(onClick = { onDelete() }) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = colors.danger)
                 }
             }
@@ -526,20 +529,23 @@ private fun Chip(text: String) {
 }
 
 @Composable
-fun IssuingMaterialDialogItem(line: SparePartsReturnReservationLine, accent: Color,colors: AppColors, onClick: () -> Unit) {
+fun IssuingMaterialDialogItem(line: SparePartsReturnReservationLine, accent: Color,colors: AppColors, isAdded: Boolean = false, onClick: () -> Unit) {
     val dims = AppTheme.dims
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(colors.bg)
-            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.bg)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
             .padding(11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(line.materialCode ?: "", color = accent, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
-            Text(line.uom ?: "", color = colors.muted, fontSize = dims.fontSizeSubtitle)
+            Text(line.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
+                Text(line.uom ?: "", color = colors.muted, fontSize = dims.fontSizeSubtitle)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(line.materialDescription ?: "", color = colors.text, fontSize = dims.fontSizeBody, fontWeight = FontWeight.SemiBold)

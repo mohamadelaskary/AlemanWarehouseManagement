@@ -64,7 +64,7 @@ import net.gbs.gbswarehouse.domain.model.Message
                 _uiState.update { it.copy(materialCodeInput = event.materialCode, materialCodeError = null) }
             }
             is ReceivingPackagingMaterialsFromVendorEvent.OnMaterialSelected -> {
-                selectMaterial(event.materialCode)
+                selectMaterial(event.materialCode, event.poItemNumber)
             }
             is ReceivingPackagingMaterialsFromVendorEvent.OnMaterialSearchTextEntered -> {
                 _uiState.update { state ->
@@ -196,9 +196,25 @@ import net.gbs.gbswarehouse.domain.model.Message
         }
     }
 
-    private fun selectMaterial(materialCode: String) {
+    private fun selectMaterial(materialCode: String, poItemNumber: String? = null) {
         val state = _uiState.value
-        val material = state.materials.find { it.materialCode == materialCode }
+        val material = if (poItemNumber != null) {
+            state.materials.find { it.poItemNumber == poItemNumber }
+        } else {
+            val matches = state.materials.filter { it.materialCode == materialCode }
+            if (matches.size > 1) {
+                _uiState.update {
+                    it.copy(
+                        materialSearch = materialCode,
+                        filteredMaterials = matches,
+                        materialCodeError = null
+                    )
+                }
+                matDlg = true
+                return
+            }
+            matches.firstOrNull()
+        }
         if (material != null) {
             val alreadyAdded = state.addedItems.any { it.purchaseOrder == (material.poNumber?:state.purchaseOrder?.poNumber) && it.purchaseOrderItem == material.poItemNumber }
             if (alreadyAdded) {

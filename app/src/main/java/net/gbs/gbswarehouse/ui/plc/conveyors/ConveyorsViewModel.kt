@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.data.local.LoginManager
 import net.gbs.gbswarehouse.domain.model.Conveyor
+import net.gbs.gbswarehouse.domain.model.ConveyorSettings
 import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.StreamStatus
@@ -18,8 +20,20 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ConveyorsViewModel @Inject constructor(
-    private val useCases: LoadingUseCases
+    private val useCases: LoadingUseCases,
+    private val loginManager: LoginManager
 ) : ViewModel() {
+
+    val canStart: Boolean get() = loginManager.getPermissions().isConveyorLoadingStart
+    val canPause: Boolean get() = loginManager.getPermissions().isConveyorLoadingPause
+    val canResume: Boolean get() = loginManager.getPermissions().isConveyorLoadingResume
+    val canStop: Boolean get() = loginManager.getPermissions().isConveyorLoadingStop
+    val canManualControl: Boolean get() = loginManager.getPermissions().isConveyorLoadingManualControl
+    val canResetFault: Boolean get() = loginManager.getPermissions().isConveyorLoadingResetFault
+    val canUpdateSettings: Boolean get() = loginManager.getPermissions().isConveyorLoadingUpdateSettings
+    val canDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingDamagedBags
+    val canConfirmDamagedBags: Boolean get() = loginManager.getPermissions().isConveyorLoadingConfirmDamagedBags
+    val canSkipDamagedReturn: Boolean get() = loginManager.getPermissions().isConveyorLoadingSkipDamagedReturn
 
     private val _conveyors = MutableStateFlow<List<Conveyor>>(emptyList())
     val conveyors: StateFlow<List<Conveyor>> = _conveyors.asStateFlow()
@@ -200,6 +214,51 @@ class ConveyorsViewModel @Inject constructor(
                     onSuccess()
                 }
                 is NetworkResult.Loading -> Unit
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun getConveyorSettings(conveyorId: String, onResult: (ConveyorSettings) -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.getConveyorSettings(conveyorId)) {
+                is NetworkResult.Success -> onResult(result.data)
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun updateConveyorSettings(conveyorId: String, settings: ConveyorSettings, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.updateConveyorSettings(conveyorId, settings)) {
+                is NetworkResult.Success -> {
+                    _errorMessage.value = null
+                    onSuccess()
+                }
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun startReplacement(runId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.startReplacement(runId)) {
+                is NetworkResult.Success -> {
+                    _errorMessage.value = null
+                    onSuccess()
+                }
+                else -> _errorMessage.value = result.errorMessageOrDefault()
+            }
+        }
+    }
+
+    fun skipReplacement(runId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = useCases.skipReplacement(runId)) {
+                is NetworkResult.Success -> {
+                    _errorMessage.value = null
+                    onSuccess()
+                }
                 else -> _errorMessage.value = result.errorMessageOrDefault()
             }
         }

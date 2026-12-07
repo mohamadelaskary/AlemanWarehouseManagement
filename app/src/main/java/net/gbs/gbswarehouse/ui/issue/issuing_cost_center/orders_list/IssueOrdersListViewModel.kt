@@ -12,19 +12,35 @@ import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.Message
 import net.gbs.gbswarehouse.domain.model.SparePartsReturnReservationOrder
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetDirectIssueOnCostCenterReservationsUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.SyncSAPReturnOrderSparePartsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class IssueOrdersListViewModel @Inject constructor(
-    private val getDirectIssueOnCostCenterReservationsUseCase: GetDirectIssueOnCostCenterReservationsUseCase
+    private val getDirectIssueOnCostCenterReservationsUseCase: GetDirectIssueOnCostCenterReservationsUseCase,
+    private val syncSAPReturnOrderSparePartsUseCase: SyncSAPReturnOrderSparePartsUseCase
 ): ViewModel() {
     var orders by mutableStateOf<List<SparePartsReturnReservationOrder>>(emptyList())
     var isLoading by mutableStateOf(false)
+    var isSyncing by mutableStateOf(false)
+        private set
     var errorMessage by mutableStateOf<Message?>(null)
     var expandedOrderNumbers by mutableStateOf<Set<String>>(emptySet())
 
     init {
         loadOrders()
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPReturnOrderSparePartsUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
     }
 
     fun loadOrders() {

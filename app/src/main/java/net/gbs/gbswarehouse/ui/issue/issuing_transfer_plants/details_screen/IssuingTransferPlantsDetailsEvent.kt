@@ -28,7 +28,7 @@ sealed class IssuingTransferPlantsDetailsEvent {
     object OnAddLine : IssuingTransferPlantsDetailsEvent()
     object OnIssueAll : IssuingTransferPlantsDetailsEvent()
     object OnDismissError : IssuingTransferPlantsDetailsEvent()
-    data class OnDeleteLine(val materialCode: String) : IssuingTransferPlantsDetailsEvent()
+    data class OnDeleteLine(val index: Int) : IssuingTransferPlantsDetailsEvent()
     data class OnEditLine(val addedLine: IssueTransferOrderLineDto) : IssuingTransferPlantsDetailsEvent()
     object OnDismissSuccess : IssuingTransferPlantsDetailsEvent()
 }

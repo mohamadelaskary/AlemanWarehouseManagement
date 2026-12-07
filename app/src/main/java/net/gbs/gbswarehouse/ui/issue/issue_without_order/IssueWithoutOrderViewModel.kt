@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.core.network.errorMessage
 import net.gbs.gbswarehouse.data.remote.dto.request.CreateBlindIssueRequestDto
 import net.gbs.gbswarehouse.domain.model.BlindIssueType
 import net.gbs.gbswarehouse.domain.model.MaterialOnHandStock
@@ -83,10 +84,10 @@ class IssueWithoutOrderViewModel @Inject constructor(
                         selectedBlindIssueType = blindIssueTypesList.first()
                     }
                 }
-                is NetworkResult.BusinessError -> errorMessage = Message.real(res.message)
-                is NetworkResult.HttpError -> errorMessage = Message.real(res.message)
-                is NetworkResult.NetworkError -> errorMessage = Message.real(res.message)
-                is NetworkResult.UnknownError -> errorMessage = Message.real(res.message)
+                is NetworkResult.BusinessError -> errorMessage = res.errorMessage
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> errorMessage = res.errorMessage
                 is NetworkResult.Loading -> {}
             }
             isLoading = false
@@ -117,22 +118,14 @@ class IssueWithoutOrderViewModel @Inject constructor(
                     loadStockForBin(binInput)
                 }
                 is NetworkResult.BusinessError -> {
-                    binCodeError = Message.real(result.message)
+                    binCodeError = result.errorMessage
                     selBinData = null
                     clearStockData()
                 }
-                is NetworkResult.HttpError -> {
-                    binCodeError = Message.real(result.message)
-                    selBinData = null
-                    clearStockData()
-                }
-                is NetworkResult.NetworkError -> {
-                    binCodeError = Message.real(result.message)
-                    selBinData = null
-                    clearStockData()
-                }
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
                 is NetworkResult.UnknownError -> {
-                    binCodeError = Message.real(result.message)
+                    binCodeError = result.errorMessage
                     selBinData = null
                     clearStockData()
                 }
@@ -181,10 +174,10 @@ class IssueWithoutOrderViewModel @Inject constructor(
                         }
                     }
                 }
-                is NetworkResult.BusinessError -> matErrorMessage = Message.real(res.message)
-                is NetworkResult.HttpError -> matErrorMessage = Message.real(res.message)
-                is NetworkResult.NetworkError -> matErrorMessage = Message.real(res.message)
-                is NetworkResult.UnknownError -> matErrorMessage = Message.real(res.message)
+                is NetworkResult.BusinessError -> matErrorMessage = res.errorMessage
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> matErrorMessage = res.errorMessage
                 else -> {}
             }
             isStockLoading = false
@@ -309,10 +302,10 @@ class IssueWithoutOrderViewModel @Inject constructor(
                     successResult = Message.real(res.data.ifBlank { "تم حفظ الصرف بنجاح" })
                     clearAll()
                 }
-                is NetworkResult.BusinessError -> errorMessage = Message.real(res.message)
-                is NetworkResult.HttpError -> errorMessage = Message.real(res.message)
-                is NetworkResult.NetworkError -> errorMessage = Message.real(res.message)
-                is NetworkResult.UnknownError -> errorMessage = Message.real(res.message)
+                is NetworkResult.BusinessError -> errorMessage = res.errorMessage
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> errorMessage = res.errorMessage
                 else -> {}
             }
             isSaving = false

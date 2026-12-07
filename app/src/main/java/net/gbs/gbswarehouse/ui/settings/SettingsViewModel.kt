@@ -1,7 +1,6 @@
 package net.gbs.gbswarehouse.ui.settings
 
 import android.app.Application
-import android.util.Log
 import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,14 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import net.gbs.gbswarehouse.core.network.NetworkMonitor
 import net.gbs.gbswarehouse.core.preferences.SettingsPrefs
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 
@@ -32,7 +26,8 @@ sealed class SettingsUiState {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     app: Application,
-    private val settingsPrefs: SettingsPrefs
+    private val settingsPrefs: SettingsPrefs,
+    private val networkMonitor: NetworkMonitor
 ) : AndroidViewModel(app) {
 
     // ── Form state ─────────────────────────────────────────────────────────
@@ -52,13 +47,6 @@ class SettingsViewModel @Inject constructor(
         ip   = settingsPrefs.getIp()
         protocol = settingsPrefs.getProtocol()
     }
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
-
 
     // ── Validation ─────────────────────────────────────────────────────────
     private fun validate(): Boolean {
@@ -90,7 +78,7 @@ class SettingsViewModel @Inject constructor(
             uiState = SettingsUiState.Loading
             val result = testConnection()
             uiState = if (result == null) {
-                settingsPrefs.save( protocol, ip.trim(), port.trim())
+                settingsPrefs.save(protocol, ip.trim(), port.trim())
                 SettingsUiState.Success("تم الاتصال بنجاح وحفظ الإعدادات ✓")
             } else {
                 SettingsUiState.Error(result)
@@ -99,32 +87,8 @@ class SettingsViewModel @Inject constructor(
     }
 
     // ── API connectivity test ──────────────────────────────────────────────
-    private suspend fun testConnection(): String? = withContext(Dispatchers.IO) {
-        try {
-            val url = "$protocol://${ip.trim()}:${port.trim()}/api/AccountHH/TestConnection"
-            val request = Request.Builder().url(url).get().build()
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext "خطأ في الخادم: ${response.code}"
-                
-                val body = response.body?.string() ?: return@withContext "استجابة فارغة"
-                Log.d("SettingsViewModel", "testConnection: $body")
-                val json = JSONObject(body)
-                val responseStatus = json.getJSONObject("responseStatus")
-                val isSuccess = responseStatus.getBoolean("isSuccess")
-                
-                if (isSuccess) null 
-                else responseStatus.optString("StatusMessage", "فشل الاتصال")
-            }
-        } catch (e: java.net.SocketTimeoutException) {
-            Log.e("SettingsViewModel", "testConnection: timeout", e)
-            "انتهت مهلة الاتصال (30 ثانية) - تحقق من عنوان IP والمنفذ وتأكد أن السيرفر يعمل"
-        } catch (e: java.net.ConnectException) {
-            Log.e("SettingsViewModel", "testConnection: connect error", e)
-            "فشل الاتصال: السيرفر غير متاح أو العنوان خطأ"
-        } catch (e: Exception) {
-            Log.e("SettingsViewModel", "testConnection: ", e)
-            "تعذّر الاتصال: ${e.localizedMessage ?: "خطأ غير معروف"}"
-        }
+    suspend fun testConnection(): String? {
+        return networkMonitor.testConnection(protocol, ip, port)
     }
 
     fun resetState() { uiState = SettingsUiState.Idle }

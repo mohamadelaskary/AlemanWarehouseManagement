@@ -30,6 +30,7 @@ import net.gbs.gbswarehouse.formatQty
 import net.gbs.gbswarehouse.spinnerLabel
 import net.gbs.gbswarehouse.transportationTypes
 import net.gbs.gbswarehouse.ui.receiving.receiving_raw_materials_from_vendor.details_screen.RawMaterialsPurchaseOrderGetDataStatus.*
+import net.gbs.gbswarehouse.domain.repository.ReceivingRepository
 import javax.inject.Inject
 
 private const val TAG = "RawMaterialsDetailsViewModel"
@@ -45,7 +46,8 @@ class DetailsViewModel @Inject constructor(
     private val getAllCarTypesUseCase: GetAllCarTypesUseCase,
     private val getAllLoadingVendorsUseCase: GetAllLoadingVendorsUseCase,
     private val getAllPackageTypesUseCase: GetAllPackageTypesUseCase,
-    private val getNaolonPerTonValueUseCase: GetNaolonPerTonValueUseCase
+    private val getNaolonPerTonValueUseCase: GetNaolonPerTonValueUseCase,
+    private val receivingRepository: ReceivingRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReceivingRawMaterialsFromVendorDetailsState())
@@ -252,7 +254,10 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    private var currentPoNumber = ""
+
     private fun loadOrder(poNumber: String) {
+        currentPoNumber = poNumber
         viewModelScope.launch {
             _state.update { it.copy(getDataStatus = RawMaterialsPurchaseOrderGetDataStatus.LOADING) }
             when (val result = getRawMaterialsPurchaseOrderDataUseCase(poNumber)) {
@@ -264,6 +269,14 @@ class DetailsViewModel @Inject constructor(
                 is NetworkResult.BusinessError -> _state.update { it.copy(getDataStatus = RawMaterialsPurchaseOrderGetDataStatus.ERROR(Message.Real(result.message))) }
                 is NetworkResult.UnknownError -> _state.update { it.copy(getDataStatus = RawMaterialsPurchaseOrderGetDataStatus.ERROR(Message.Real(result.message))) }
                 else -> {}
+            }
+        }
+    }
+
+    fun refreshData() {
+        viewModelScope.launch {
+            if (currentPoNumber.isNotBlank()) {
+                loadOrder(currentPoNumber)
             }
         }
     }

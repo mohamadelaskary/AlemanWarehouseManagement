@@ -32,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
 import net.gbs.gbswarehouse.TopBar
@@ -57,13 +58,20 @@ fun IssuingSparePartsForMaintenanceScreen(
         TopBar(title = stringResource(R.string.issuing), subtitle = stringResource(R.string.spare_parts_for_maintenance), accent = accent,
             onBack = { navController.popBackStack() })
 
-        // Search
-        SearchBox(
-            value = viewModel.orderSearch,
-            onValueChange = { viewModel.orderSearch = it },
-            placeholder = stringResource(R.string.search_by_number_or_name),
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = viewModel.orderSearch,
+                onValueChange = { viewModel.orderSearch = it },
+                placeholder = stringResource(R.string.search_by_number_or_name),
+                modifier = searchModifier
+            )
+        }
 
         // Count
         Row(

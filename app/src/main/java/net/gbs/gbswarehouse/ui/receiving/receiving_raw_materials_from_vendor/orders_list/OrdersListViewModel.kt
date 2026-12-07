@@ -2,6 +2,9 @@ package net.gbs.gbswarehouse.ui.receiving.receiving_raw_materials_from_vendor.or
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,18 +13,35 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.usecase.receiving.GetAllRawMaterialsPurchaseOrdersByCarNumberUseCase
+import net.gbs.gbswarehouse.domain.usecase.receiving.SyncSAPPurchaseOrderRawMaterialUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class OrdersListViewModel @Inject constructor(
-    private val getAllRawMaterialsPurchaseOrdersByCarNumberUseCase: GetAllRawMaterialsPurchaseOrdersByCarNumberUseCase
+    private val getAllRawMaterialsPurchaseOrdersByCarNumberUseCase: GetAllRawMaterialsPurchaseOrdersByCarNumberUseCase,
+    private val syncSAPPurchaseOrderRawMaterialUseCase: SyncSAPPurchaseOrderRawMaterialUseCase
 ): ViewModel() {
 
     private val _state = MutableStateFlow(ReceivingRawMaterialsFromVendorOrdersListState())
     val state: StateFlow<ReceivingRawMaterialsFromVendorOrdersListState> = _state.asStateFlow()
 
+    var isSyncing by mutableStateOf(false)
+        private set
+
     init {
         getOrders()
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPPurchaseOrderRawMaterialUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            getOrders()
+        }
     }
 
     private fun getOrders() {

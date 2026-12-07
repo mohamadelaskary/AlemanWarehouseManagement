@@ -46,6 +46,7 @@ import com.composables.icons.lucide.Car
 import com.composables.icons.lucide.Lucide
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.PackagingMaterialsPurchaseOrder
@@ -74,13 +75,20 @@ fun ReceivingPackagingMaterialsFromVendorListScreen(
             onBack = { navController.popBackStack() }
         )
 
-        SearchBox(
-            value = state.searchText,
-            onValueChange = { viewModel.onEvent(ReceivingPackagingMaterialsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
-            onSearchButtonClicked = { },
-            placeholder = stringResource(R.string.search_by_number_or_name),
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = state.searchText,
+                onValueChange = { viewModel.onEvent(ReceivingPackagingMaterialsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
+                onSearchButtonClicked = { },
+                placeholder = stringResource(R.string.search_by_number_or_name),
+                modifier = searchModifier
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 6.dp),

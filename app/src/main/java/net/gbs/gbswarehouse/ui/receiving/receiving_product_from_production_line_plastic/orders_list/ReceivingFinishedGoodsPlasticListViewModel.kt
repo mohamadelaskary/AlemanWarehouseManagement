@@ -1,5 +1,8 @@
 package net.gbs.gbswarehouse.ui.receiving.receiving_product_from_production_line_plastic.orders_list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,15 +12,32 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.usecase.receiving.GetAllFinishedGoodsPlasticProductionOrdersUseCase
+import net.gbs.gbswarehouse.domain.usecase.receiving.SyncSAPProductionOrderPlasticMaterialUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class ReceivingFinishedGoodsPlasticListViewModel @Inject constructor(
-    private val getAllFinishedGoodsPlasticProductionOrdersUseCase: GetAllFinishedGoodsPlasticProductionOrdersUseCase
+    private val getAllFinishedGoodsPlasticProductionOrdersUseCase: GetAllFinishedGoodsPlasticProductionOrdersUseCase,
+    private val syncSAPProductionOrderPlasticMaterialUseCase: SyncSAPProductionOrderPlasticMaterialUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReceivingFinishedGoodsPlasticOrdersListState())
     val uiState = _uiState.asStateFlow()
+
+    var isSyncing by mutableStateOf(false)
+        private set
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPProductionOrderPlasticMaterialUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
+    }
 
     fun onEvent(event: ReceivingFinishedGoodsPlasticOrdersListEvent) {
         when (event) {
@@ -56,8 +76,11 @@ class ReceivingFinishedGoodsPlasticListViewModel @Inject constructor(
                                 orderList = orders,
                                 orderFilteredList = if (it.searchText.isBlank()) orders else orders.filter { order ->
                                     order.orderNumber.contains(it.searchText, ignoreCase = true) ||
+                                            order.orderDescription?.contains(it.searchText, ignoreCase = true) == true ||
                                             order.productionOrderItems.any { item ->
-                                                item.warehouseCode?.contains(it.searchText, ignoreCase = true) == true
+                                                item.warehouseCode?.contains(it.searchText, ignoreCase = true) == true ||
+                                                        item.materialCode?.contains(it.searchText, ignoreCase = true) == true ||
+                                                        item.materialDescription?.contains(it.searchText, ignoreCase = true) == true
                                             }
                                 },
                                 loadingStatus = LoadingFinishedGoodsPlasticOrdersListStatus.SUCCESS(orders)
@@ -91,9 +114,12 @@ class ReceivingFinishedGoodsPlasticListViewModel @Inject constructor(
                 state.orderList
             } else {
                 state.orderList.filter {
-                    it.orderNumber.contains(query, ignoreCase = true)||
+                    it.orderNumber.contains(query, ignoreCase = true) ||
+                            it.orderDescription?.contains(query, ignoreCase = true) == true ||
                             it.productionOrderItems.any { item ->
-                                item.warehouseCode?.contains(query, ignoreCase = true) == true
+                                item.warehouseCode?.contains(query, ignoreCase = true) == true ||
+                                        item.materialCode?.contains(query, ignoreCase = true) == true ||
+                                        item.materialDescription?.contains(query, ignoreCase = true) == true
                             }
                 }
             }

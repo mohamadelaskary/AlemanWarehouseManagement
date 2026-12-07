@@ -39,6 +39,7 @@ import com.composables.icons.lucide.Lucide
 import net.gbs.gbswarehouse.ORANGE
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
 import net.gbs.gbswarehouse.TopBar
@@ -64,12 +65,20 @@ fun IssuingTransferPlantsScreen(
             onBack = { navController.popBackStack() }
         )
 
-        SearchBox(
-            value = viewModel.orderSearch,
-            onValueChange = { viewModel.orderSearch = it },
-            placeholder = stringResource(R.string.search_by_number),
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = viewModel.orderSearch,
+                onValueChange = { viewModel.orderSearch = it },
+                placeholder = stringResource(R.string.search_by_number),
+                modifier = searchModifier
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 6.dp),

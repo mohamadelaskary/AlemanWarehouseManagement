@@ -269,10 +269,10 @@ fun IssuingTransferPlantsDetailsScreen(
                     if (state.addedLines.isNotEmpty()) {
                         item {
                             Section(label = stringResource(R.string.added_items), accent = accent) {
-                                state.addedLines.forEach { added ->
+                                state.addedLines.forEachIndexed { index, added ->
                                     AddedTransferLineItem(added, accent, colors,
                                         onDelete = {
-                                            viewModel.onEvent(OnDeleteLine(it))
+                                            viewModel.onEvent(OnDeleteLine(index))
                                         },
                                         onEdit = {
                                             viewModel.onEvent(OnEditLine(it))
@@ -355,7 +355,10 @@ fun IssuingTransferPlantsDetailsScreen(
                 )
             ) {
                 itemsIndexed(state.filteredItems) { _, m ->
-                    IssuingTransferItemDialogItem(m, accent, colors = colors) {
+                    IssuingTransferItemDialogItem(
+                        m, accent, colors = colors,
+                        isAdded = state.addedLines.any { it.purchaseOrderItem == m.poItemNumber }
+                    ) {
                         viewModel.onEvent(OnItemSelected(m))
                     }
                     Spacer(Modifier.height(6.dp))
@@ -522,19 +525,23 @@ fun IssuingSelectedBinCard(bin: StorageBinLocation, accent: Color, colors: AppCo
 }
 
 @Composable
-fun IssuingTransferItemDialogItem(item: TransferOrderItem, accent: Color, colors: AppColors, onClick: () -> Unit) {
+fun IssuingTransferItemDialogItem(item: TransferOrderItem, accent: Color, colors: AppColors, isAdded: Boolean = false, onClick: () -> Unit) {
     val dims = AppTheme.dims
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(colors.card2)
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.card2)
+            .border(1.dp, if (isAdded) colors.succ else Color.Transparent, RoundedCornerShape(8.dp))
             .clickable { onClick() }
             .padding(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(item.materialCode ?: "", color = accent, fontSize = dims.fontSizeHeader, fontWeight = FontWeight.Bold)
-            Text("#${item.poNumber ?: ""}", color = accent, fontSize = dims.fontSizeBody, fontWeight = FontWeight.Bold)
+            Text(item.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = dims.fontSizeHeader, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = dims.fontSizeBody, fontWeight = FontWeight.Bold)
+                Text("#${item.poNumber ?: ""}", color = accent, fontSize = dims.fontSizeBody, fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -545,7 +552,7 @@ fun IssuingTransferItemDialogItem(item: TransferOrderItem, accent: Color, colors
 }
 
 @Composable
-fun AddedTransferLineItem(added: IssueTransferOrderLineDto, accent: Color, colors: AppColors, onDelete: (String) -> Unit, onEdit: (IssueTransferOrderLineDto) -> Unit) {
+fun AddedTransferLineItem(added: IssueTransferOrderLineDto, accent: Color, colors: AppColors, onDelete: () -> Unit, onEdit: (IssueTransferOrderLineDto) -> Unit) {
     val dims = AppTheme.dims
     Column(
         modifier = Modifier
@@ -573,7 +580,7 @@ fun AddedTransferLineItem(added: IssueTransferOrderLineDto, accent: Color, color
                 IconButton(onClick = { onEdit(added) }) {
                     Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit", tint = colors.text)
                 }
-                IconButton(onClick = { onDelete(added.materialCode) }) {
+                IconButton(onClick = { onDelete() }) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = colors.danger)
                 }
             }

@@ -12,7 +12,7 @@ import net.gbs.gbswarehouse.domain.model.OrderItem
  * materialDescription -> item name, carNo -> vehicle number.
  */
 fun LoadingOrderDto.toDomain(): LoadingOrder = LoadingOrder(
-    id = goodsReceiptId,
+    id = goodsReceiptId.toLong(),
     orderNumber = receiptNo,
     vehicleNumber = carNo,
     items = lines.map { it.toDomain() },
@@ -20,7 +20,8 @@ fun LoadingOrderDto.toDomain(): LoadingOrder = LoadingOrder(
     shippingPointCode = shippingPointCode,
     workerGroupCode = workerGroupCode,
     createdAt = createdAt,
-    orderType = orderType
+    orderType = orderType,
+    loadingStatus = loadingStatus
 )
 
 fun LoadingOrderLineDto.toDomain(): OrderItem = OrderItem(
@@ -37,5 +38,7 @@ fun LoadingOrderLineDto.toDomain(): OrderItem = OrderItem(
     plantCode = plantCode,
     bagLengthMm = bagLengthMm ?: 0,
     bagWeightKg = bagWeightKg ?: 0.0,
-    remainingSuggestedBags = remainingSuggestedBags ?: 0
+    remainingSuggestedBags = remainingSuggestedBags ?: 0,
+    availableBags = availableBags,
+    loadingStatus = loadingStatus
 )

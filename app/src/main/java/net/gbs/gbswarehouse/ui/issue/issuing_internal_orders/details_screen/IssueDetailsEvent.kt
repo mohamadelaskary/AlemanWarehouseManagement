@@ -20,7 +20,7 @@ sealed class IssueDetailsEvent {
     data class OnOnHandStockSelected(val stock: MaterialOnHandStock) : IssueDetailsEvent()
     
     data class OnQtyChanged(val text: String) : IssueDetailsEvent()
-    data class OnDeleteLine(val materialCode: String) : IssueDetailsEvent()
+    data class OnDeleteLine(val index: Int) : IssueDetailsEvent()
     data class OnEditLine(val addedLine: IssueToInternalOrderLineDto) : IssueDetailsEvent()
 
     object OnAddLine : IssueDetailsEvent()

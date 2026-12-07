@@ -79,7 +79,7 @@ class LoadingOrderDetailsViewModel @Inject constructor(
     }
 
     fun loadOrder(orderId: Int) {
-        if (_order.value?.id == orderId) return
+        if (_order.value?.id == orderId.toLong() || _order.value?.id?.toInt() == orderId) return
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
@@ -102,8 +102,9 @@ class LoadingOrderDetailsViewModel @Inject constructor(
             _errorMessage.value = Message.Resource(R.string.item_fully_loaded)
             return
         }
+        val defaultQty = item.availableBags ?: item.remainingQuantity
         _selectedItem.value = item
-        _startQty.value = item.remainingQuantity.toString()
+        _startQty.value = defaultQty.toString()
     }
 
     fun clearSelectedItem() {
@@ -123,8 +124,9 @@ class LoadingOrderDetailsViewModel @Inject constructor(
             _errorMessage.value = Message.Resource(R.string.please_enter_a_valid_quantity)
             return
         }
-        if (qtyInt > item.remainingQuantity) {
-            _errorMessage.value = Message.Resource(R.string.quantity_cannot_exceed_remaining_quantity, item.remainingQuantity.toString())
+        val maxQty = item.availableBags ?: item.remainingQuantity
+        if (qtyInt > maxQty) {
+            _errorMessage.value = Message.real("الكمية المطلوب تحميلها تتجاوز الكمية المتاحة ($maxQty)")
             return
         }
         viewModelScope.launch {

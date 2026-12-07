@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.core.network.errorMessage
 import net.gbs.gbswarehouse.data.remote.dto.response.IssueToInternalOrderLineDto
 import net.gbs.gbswarehouse.data.remote.dto.response.PostIssueToInternalOrderDto
 import net.gbs.gbswarehouse.domain.model.MaterialOnHandStock
@@ -45,29 +46,41 @@ class IssueDetailsViewModel @Inject constructor(
         onEvent(OnBarcodeScanned(barcode))
     }
 
+    /**
+     * Resolves a scanned material code against the reservation lines. When more than one
+     * line shares the same material code the material picker is opened, pre-filled with
+     * the scanned code, so the user can choose the required line.
+     */
+    private fun handleScannedMaterial(barcode: String) {
+        val matches = _state.value.reservationLines.filter { it.materialCode == barcode }
+        when {
+            matches.isEmpty() -> _state.update {
+                it.copy(
+                    matErrorMessage = Message.Resource(R.string.material_not_found_in_list),
+                    matDlg = false
+                )
+            }
+            matches.size == 1 -> onEvent(OnMaterialSelected(matches.first()))
+            else -> _state.update {
+                it.copy(
+                    matDlg = true,
+                    matSearchText = barcode,
+                    filteredMaterials = matches
+                )
+            }
+        }
+    }
+
     fun onEvent(event: IssueDetailsEvent) {
         when (event) {
             is LoadOrderDetails -> loadOrderDetails(event.reservationNumber)
             is OnBarcodeScanned -> {
                 if (_state.value.selReservationLine == null) {
-                    val material = _state.value.reservationLines.find { it.materialCode == event.barcode }
-                    if (material != null) {
-                        onEvent(OnMaterialSelected(material))
-                    } else {
-                        _state.update {
-                            it.copy(
-                                matErrorMessage = Message.Resource(R.string.material_not_found_in_list),
-                                matDlg = false
-                            )
-                        }
-                    }
+                    handleScannedMaterial(event.barcode)
                 } else if (_state.value.binInput.isEmpty() || _state.value.selBinData == null) {
                     onEvent(OnScanBin(event.barcode))
                 } else {
-                    val material = _state.value.reservationLines.find { it.materialCode == event.barcode }
-                    if (material != null) {
-                        onEvent(OnMaterialSelected(material))
-                    }
+                    handleScannedMaterial(event.barcode)
                 }
             }
             is OnBinInputChanged -> _state.update { it.copy(binInput = event.text, binCodeError = null) }
@@ -105,7 +118,7 @@ class IssueDetailsViewModel @Inject constructor(
             OnAddLine -> addLine()
             OnIssueAll -> issueAll()
             OnDismissError -> _state.update { it.copy(qtyError = null) }
-            is OnDeleteLine -> removeItem(event.materialCode)
+            is OnDeleteLine -> removeItemAt(event.index)
             is OnEditLine -> editLine(event.addedLine)
 
             OnDismissSuccess -> {
@@ -128,6 +141,12 @@ class IssueDetailsViewModel @Inject constructor(
         if (line != null) {
             _state.update { it.copy(addedLines = it.addedLines - line) }
         }
+    }
+
+    private fun removeItemAt(index: Int) {
+        val lines = _state.value.addedLines
+        if (index !in lines.indices) return
+        _state.update { it.copy(addedLines = it.addedLines.toMutableList().apply { removeAt(index) }) }
     }
 
     private fun editLine(addedLine: IssueToInternalOrderLineDto) {
@@ -158,10 +177,10 @@ class IssueDetailsViewModel @Inject constructor(
                     val lines = result.data ?: emptyList()
                     _state.update { it.copy(reservationLines = lines, filteredMaterials = lines) }
                 }
-                is NetworkResult.BusinessError -> _state.update { it.copy(loadingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.HttpError -> _state.update { it.copy(loadingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.NetworkError -> _state.update { it.copy(loadingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.UnknownError -> _state.update { it.copy(loadingErrorMessage = Message.Real(result.message)) }
+                is NetworkResult.BusinessError -> _state.update { it.copy(loadingErrorMessage = result.errorMessage) }
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _state.update { it.copy(loadingErrorMessage = result.errorMessage) }
                 else -> {}
             }
             _state.update { it.copy(isLoading = false) }
@@ -190,16 +209,12 @@ class IssueDetailsViewModel @Inject constructor(
                     loadStock(line, binData?.storageBinCode ?: binCode)
                 }
                 is NetworkResult.BusinessError -> _state.update {
-                    it.copy(binCodeError = Message.Real(result.message), binInput = "", selBinData = null)
+                    it.copy(binCodeError = result.errorMessage, binInput = "", selBinData = null)
                 }
-                is NetworkResult.HttpError -> _state.update {
-                    it.copy(binCodeError = Message.Real(result.message), binInput = "", selBinData = null)
-                }
-                is NetworkResult.NetworkError -> _state.update {
-                    it.copy(binCodeError = Message.Real(result.message), binInput = "", selBinData = null)
-                }
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
                 is NetworkResult.UnknownError -> _state.update {
-                    it.copy(binCodeError = Message.Real(result.message), binInput = "", selBinData = null)
+                    it.copy(binCodeError = result.errorMessage, binInput = "", selBinData = null)
                 }
                 else -> {}
             }
@@ -223,7 +238,7 @@ class IssueDetailsViewModel @Inject constructor(
     }
 
     private fun selectReservationLine(line: SparePartsReturnReservationLine) {
-        val alreadyAddedLine = _state.value.addedLines.find { it.materialCode == line.materialCode }
+        val alreadyAddedLine = _state.value.addedLines.find { it.reservationItem == line.reservationItem }
         if (alreadyAddedLine != null) {
             _state.update {
                 it.copy(
@@ -293,10 +308,10 @@ class IssueDetailsViewModel @Inject constructor(
                         }
                     }
                 }
-                is NetworkResult.BusinessError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.HttpError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.NetworkError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.UnknownError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
+                is NetworkResult.BusinessError -> _state.update { it.copy(stockError = result.errorMessage) }
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _state.update { it.copy(stockError = result.errorMessage) }
                 else -> {}
             }
             _state.update { it.copy(isStockLoading = false) }
@@ -416,10 +431,10 @@ class IssueDetailsViewModel @Inject constructor(
                         loadOrderDetails(_state.value.reservationNumber)
                     }
                 }
-                is NetworkResult.BusinessError -> _state.update { it.copy(savingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.HttpError -> _state.update { it.copy(savingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.NetworkError -> _state.update { it.copy(savingErrorMessage = Message.Real(result.message)) }
-                is NetworkResult.UnknownError -> _state.update { it.copy(savingErrorMessage = Message.Real(result.message)) }
+                is NetworkResult.BusinessError -> _state.update { it.copy(savingErrorMessage = result.errorMessage) }
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _state.update { it.copy(savingErrorMessage = result.errorMessage) }
                 else -> {}
             }
             _state.update { it.copy(isSaving = false) }

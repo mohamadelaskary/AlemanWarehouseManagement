@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.core.network.errorMessage
 import net.gbs.gbswarehouse.data.remote.dto.response.ConfirmDirectTransferPutAwayRequestDto
 import net.gbs.gbswarehouse.domain.model.DirectTransferPutAwayLine
 import net.gbs.gbswarehouse.domain.model.Message
@@ -49,10 +50,10 @@ class DirectTransferPutAwayDetailsViewModel @Inject constructor(
             _errorMessage.value = null
             when (val result = getDirectTransferPutAwayLines(receiptNo)) {
                 is NetworkResult.Success -> _lines.value = result.data
-                is NetworkResult.BusinessError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.HttpError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.NetworkError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.UnknownError -> _errorMessage.value = Message.Real(result.message)
+                is NetworkResult.BusinessError -> _errorMessage.value = result.errorMessage
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _errorMessage.value = result.errorMessage
                 is NetworkResult.Loading -> _isLoading.value = true
             }
             _isLoading.value = false
@@ -118,10 +119,10 @@ class DirectTransferPutAwayDetailsViewModel @Inject constructor(
                     _selectedLine.value = if (matchingUpdated != null && matchingUpdated.remainingQuantity > 0.0) matchingUpdated else null
                     _successMessage.value = Message.Real(result.message!!)
                 }
-                is NetworkResult.BusinessError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.HttpError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.NetworkError -> _errorMessage.value = Message.Real(result.message)
-                is NetworkResult.UnknownError -> _errorMessage.value = Message.Real(result.message)
+                is NetworkResult.BusinessError -> _errorMessage.value = result.errorMessage
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _errorMessage.value = result.errorMessage
                 is NetworkResult.Loading -> _isLoading.value = true
             }
             _isLoading.value = false

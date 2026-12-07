@@ -375,8 +375,14 @@ fun ReceivingProductFromBranchDetailsScreen(
                 stringResource(R.string.search_for_item), Modifier.padding(horizontal = dims.padding, vertical = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = dims.padding, end = dims.padding, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    TransitMaterialDialogItem(m, accent, doneLabel) {
-                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: ""))
+                    TransitMaterialDialogItem(
+                        m, accent, doneLabel,
+                        isAdded = state.addedItems.any {
+                            it.purchaseOrder == (m.poNumber ?: state.purchaseOrder?.poNumber) &&
+                                it.purchaseOrderItem == m.poItemNumber
+                        }
+                    ) {
+                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: "", m.poItemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))
@@ -979,8 +985,14 @@ fun InspectingProductFromBranchDetailsScreen(
                 stringResource(R.string.search_for_item), Modifier.padding(horizontal = dims.padding, vertical = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = dims.padding, end = dims.padding, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    TransitMaterialDialogItem(m, accent, doneLabel) {
-                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: ""))
+                    TransitMaterialDialogItem(
+                        m, accent, doneLabel,
+                        isAdded = state.addedItems.any {
+                            it.purchaseOrder == (m.poNumber ?: state.purchaseOrder?.poNumber) &&
+                                it.purchaseOrderItem == m.poItemNumber
+                        }
+                    ) {
+                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: "", m.poItemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))
@@ -1234,8 +1246,14 @@ fun PutAwayProductFromBranchDetailsScreen(
                 stringResource(R.string.search_for_item), Modifier.padding(horizontal = dims.padding, vertical = 8.dp))
             LazyColumn(contentPadding = PaddingValues(start = dims.padding, end = dims.padding, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    TransitMaterialDialogItem(m, accent, doneLabel) {
-                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: ""))
+                    TransitMaterialDialogItem(
+                        m, accent, doneLabel,
+                        isAdded = state.addedItems.any {
+                            it.purchaseOrder == (m.poNumber ?: state.purchaseOrder?.poNumber) &&
+                                it.purchaseOrderItem == m.poItemNumber
+                        }
+                    ) {
+                        viewModel.onEvent(ReceivingProductFromBranchEvent.OnMaterialSelected(m.materialCode ?: "", m.poItemNumber))
                         viewModel.matDlg = false
                     }
                     Spacer(Modifier.height(6.dp))
@@ -1246,16 +1264,20 @@ fun PutAwayProductFromBranchDetailsScreen(
 }
 
 @Composable
-fun TransitMaterialDialogItem(mat: TransitOrderMaterialPurchaseOrderItem, accent: Color, doneLabel: String, onClick: () -> Unit) {
+fun TransitMaterialDialogItem(mat: TransitOrderMaterialPurchaseOrderItem, accent: Color, doneLabel: String, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     val dims = AppTheme.dims
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(colors.dark).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.dark)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }.padding(all = 11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(mat.materialCode ?: "", color = accent, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
+                Text(mat.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
+            }
             Text("#${mat.poNumber ?: ""}", color = accent, fontSize = dims.fontSizeSubtitle, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))

@@ -6,7 +6,7 @@ import net.gbs.gbswarehouse.domain.model.WorkersGroup
 sealed class ReceivingFinishedGoodsFeedEvent {
     data class OnScreenLoaded(val orderNumber: String) : ReceivingFinishedGoodsFeedEvent()
     data class OnMaterialCodeInputEntered(val materialCode: String) : ReceivingFinishedGoodsFeedEvent()
-    data class OnMaterialSelected(val materialCode: String) : ReceivingFinishedGoodsFeedEvent()
+    data class OnMaterialSelected(val materialCode: String, val itemNumber: String? = null) : ReceivingFinishedGoodsFeedEvent()
     data class OnMaterialSearchTextEntered(val text: String) : ReceivingFinishedGoodsFeedEvent()
     data class OnQuantityEntered(val quantity: String) : ReceivingFinishedGoodsFeedEvent()
     data class OnWarehouseSelected(val warehouse: Warehouse) : ReceivingFinishedGoodsFeedEvent()

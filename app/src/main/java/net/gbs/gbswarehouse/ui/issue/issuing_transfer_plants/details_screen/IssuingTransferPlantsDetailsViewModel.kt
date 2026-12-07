@@ -47,29 +47,43 @@ class IssuingTransferPlantsDetailsViewModel @Inject constructor(
         onEvent(OnBarcodeScanned(barcode))
     }
 
+    /**
+     * Resolves a scanned material code against the order items. When more than one item
+     * shares the same material code the item picker is opened, pre-filled with the
+     * scanned code, so the user can choose the required line.
+     */
+    private fun handleScannedMaterial(barcode: String) {
+        val matches = _state.value.orderItems
+            .filterNot { it.isFullyIssued() }
+            .filter { it.materialCode == barcode }
+        when {
+            matches.isEmpty() -> _state.update {
+                it.copy(
+                    matErrorMessage = Message.Resource(R.string.material_not_found_in_list),
+                    matDlg = false
+                )
+            }
+            matches.size == 1 -> onEvent(OnItemSelected(matches.first()))
+            else -> _state.update {
+                it.copy(
+                    matDlg = true,
+                    matSearchText = barcode,
+                    filteredItems = matches
+                )
+            }
+        }
+    }
+
     fun onEvent(event: IssuingTransferPlantsDetailsEvent) {
         when (event) {
             is LoadOrderDetails -> loadOrderDetails(event.carNo)
             is OnBarcodeScanned -> {
                 if (_state.value.selItem == null) {
-                    val item = _state.value.orderItems.find { it.materialCode == event.barcode }
-                    if (item != null) {
-                        onEvent(OnItemSelected(item))
-                    } else {
-                        _state.update {
-                            it.copy(
-                                matErrorMessage = Message.Resource(R.string.material_not_found_in_list),
-                                matDlg = false
-                            )
-                        }
-                    }
+                    handleScannedMaterial(event.barcode)
                 } else if (_state.value.binInput.isEmpty() || _state.value.selBinData == null) {
                     onEvent(OnScanBin(event.barcode))
                 } else {
-                    val item = _state.value.orderItems.find { it.materialCode == event.barcode }
-                    if (item != null) {
-                        onEvent(OnItemSelected(item))
-                    }
+                    handleScannedMaterial(event.barcode)
                 }
             }
             is OnBinInputChanged -> _state.update { it.copy(binInput = event.text, binCodeError = null) }
@@ -112,7 +126,7 @@ class IssuingTransferPlantsDetailsViewModel @Inject constructor(
             OnAddLine -> addLine()
             OnIssueAll -> issueAll()
             OnDismissError -> _state.update { it.copy(qtyError = null) }
-            is OnDeleteLine -> removeItem(event.materialCode)
+            is OnDeleteLine -> removeItemAt(event.index)
             is OnEditLine -> editLine(event.addedLine)
 
             OnDismissSuccess -> {
@@ -140,6 +154,12 @@ class IssuingTransferPlantsDetailsViewModel @Inject constructor(
         if (line != null) {
             _state.update { it.copy(addedLines = it.addedLines - line) }
         }
+    }
+
+    private fun removeItemAt(index: Int) {
+        val lines = _state.value.addedLines
+        if (index !in lines.indices) return
+        _state.update { it.copy(addedLines = it.addedLines.toMutableList().apply { removeAt(index) }) }
     }
 
     private fun editLine(addedLine: IssueTransferOrderLineDto) {
@@ -250,7 +270,7 @@ class IssuingTransferPlantsDetailsViewModel @Inject constructor(
     }
 
     private fun selectItem(item: TransferOrderItem) {
-        val alreadyAdded = _state.value.addedLines.find { it.materialCode == item.materialCode }
+        val alreadyAdded = _state.value.addedLines.find { it.purchaseOrderItem == item.poItemNumber }
         if (alreadyAdded != null) {
             _state.update {
                 it.copy(

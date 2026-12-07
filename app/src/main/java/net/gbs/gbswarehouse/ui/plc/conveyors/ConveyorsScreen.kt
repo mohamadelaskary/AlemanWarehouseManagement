@@ -3,6 +3,8 @@ package net.gbs.gbswarehouse.ui.plc.conveyors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,11 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +60,7 @@ import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.Conveyor
+import net.gbs.gbswarehouse.domain.model.ConveyorSettings
 import net.gbs.gbswarehouse.domain.model.ConveyorStatus
 import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.StreamStatus
@@ -72,57 +77,77 @@ data class ConveyorButtonVisibility(
     val showResetFault: Boolean = false,
     val showManualFwd: Boolean = false,
     val showManualRev: Boolean = false,
-    val showManualStop: Boolean = false
+    val showManualStop: Boolean = false,
+    val showSettings: Boolean = false,
+    val showReplacement: Boolean = false,
+    val showSkipReplacement: Boolean = false
 )
 
-fun getConveyorButtonVisibility(status: ConveyorStatus?): ConveyorButtonVisibility {
+fun getConveyorButtonVisibility(conveyor: Conveyor): ConveyorButtonVisibility {
+    val status = if (!conveyor.online) ConveyorStatus.OFFLINE else conveyor.status
+    val holds = conveyor.holdsConveyor
+    val awaitingReplacement = conveyor.awaitingReplacement
+
     return when (status) {
-        ConveyorStatus.OFFLINE -> ConveyorButtonVisibility()
+        ConveyorStatus.OFFLINE -> ConveyorButtonVisibility(showSettings = true)
         ConveyorStatus.IDLE -> ConveyorButtonVisibility(
-            showStart = true,
+            showStart = !holds,
             showManualFwd = true,
-            showManualRev = true
+            showManualRev = true,
+            showSettings = true,
+            showReplacement = awaitingReplacement,
+            showSkipReplacement = awaitingReplacement
         )
         ConveyorStatus.RUNNING -> ConveyorButtonVisibility(
             showPause = true,
-            showStop = true
+            showStop = true,
+            showSettings = true
         )
         ConveyorStatus.PAUSED -> ConveyorButtonVisibility(
             showResume = true,
             showStop = true,
             showManualFwd = true,
-            showManualRev = true
+            showManualRev = true,
+            showSettings = true
         )
         ConveyorStatus.STOPPING -> ConveyorButtonVisibility(
-            showStop = true
+            showStop = true,
+            showSettings = true
         )
         ConveyorStatus.COMPLETED -> ConveyorButtonVisibility(
-            showStart = true,
+            showStart = !holds,
             showManualFwd = true,
-            showManualRev = true
+            showManualRev = true,
+            showSettings = true,
+            showReplacement = awaitingReplacement,
+            showSkipReplacement = awaitingReplacement
         )
         ConveyorStatus.FAULT, ConveyorStatus.ERROR -> ConveyorButtonVisibility(
-            showResetFault = true
+            showResetFault = true,
+            showSettings = true
         )
         ConveyorStatus.MANUAL -> ConveyorButtonVisibility(
             showStop = true,
-            showManualStop = true
+            showManualStop = true,
+            showSettings = true
         )
         ConveyorStatus.MANUAL_REVERSE, ConveyorStatus.REVERSE -> ConveyorButtonVisibility(
             showStop = true,
             showManualStop = true,
-            showManualRev = false
+            showManualRev = false,
+            showSettings = true
         )
         ConveyorStatus.JOG_FORWARD -> ConveyorButtonVisibility(
             showStop = true,
-            showManualStop = true
+            showManualStop = true,
+            showSettings = true
         )
         ConveyorStatus.JOG_REVERSE -> ConveyorButtonVisibility(
             showStop = true,
             showManualStop = true,
-            showManualRev = false
+            showManualRev = false,
+            showSettings = true
         )
-        null -> ConveyorButtonVisibility()
     }
 }
 
@@ -142,6 +167,8 @@ fun ConveyorsScreen(
     var damageReasons by remember { mutableStateOf<List<DamageReason>>(emptyList()) }
     var isConfirming by remember { mutableStateOf(false) }
     var selectedConveyorForDetails by remember { mutableStateOf<Conveyor?>(null) }
+    var settingsConveyor by remember { mutableStateOf<Conveyor?>(null) }
+    var skipReplacementRunId by remember { mutableStateOf<String?>(null) }
 
     val handledCompletedRunIds = remember { mutableSetOf<String>() }
 
@@ -198,6 +225,14 @@ fun ConveyorsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     StreamStatusBar(status = streamStatus)
+                    FullBtn(
+                        label = stringResource(R.string.plc_loading_orders),
+                        color = PLC_ACCENT,
+                        onClick = { navController.navigate(Screens.LoadingOrders.createRoute()) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.no_conveyors_found), color = colors.muted)
                     }
@@ -205,6 +240,15 @@ fun ConveyorsScreen(
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     StreamStatusBar(status = streamStatus)
+                    FullBtn(
+                        label = stringResource(R.string.plc_loading_orders),
+                        color = PLC_ACCENT,
+                        onClick = { navController.navigate(Screens.LoadingOrders.createRoute()) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                    MarginVertical(4.dp)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(12.dp),
@@ -226,7 +270,8 @@ fun ConveyorsScreen(
     }
 
     if (selectedConveyorForDetails != null) {
-        val conveyor = selectedConveyorForDetails!!
+        val currentConveyorId = selectedConveyorForDetails!!.conveyorId
+        val conveyor = conveyors.firstOrNull { it.conveyorId.equals(currentConveyorId, ignoreCase = true) } ?: selectedConveyorForDetails!!
         BottomSheetDialog(
             title = conveyor.name,
             onClose = { selectedConveyorForDetails = null }
@@ -238,6 +283,16 @@ fun ConveyorsScreen(
             ) {
                 ConveyorDetailsContent(
                     conveyor = conveyor,
+                    canStart = viewModel.canStart && !conveyor.holdsConveyor,
+                    canPause = viewModel.canPause,
+                    canResume = viewModel.canResume,
+                    canStop = viewModel.canStop,
+                    canManualControl = viewModel.canManualControl,
+                    canResetFault = viewModel.canResetFault,
+                    canUpdateSettings = viewModel.canUpdateSettings,
+                    canDamagedBags = viewModel.canDamagedBags,
+                    canConfirmDamagedBags = viewModel.canConfirmDamagedBags,
+                    canSkipDamagedReturn = viewModel.canSkipDamagedReturn,
                     onStartClick = {
                         selectedConveyorForDetails = null
                         navController.navigate(Screens.LoadingOrders.createRoute())
@@ -259,11 +314,31 @@ fun ConveyorsScreen(
                         viewModel.getDamageReasons { reasons ->
                             damageReasons = reasons
                         }
+                    },
+                    onOpenSettings = {
+                        settingsConveyor = conveyor
+                    },
+                    onStartReplacement = { runId ->
+                        viewModel.startReplacement(runId) {
+                            selectedConveyorForDetails = null
+                        }
+                    },
+                    onSkipReplacement = { runId ->
+                        skipReplacementRunId = runId
                     }
                 )
                 MarginVertical(16.dp)
             }
         }
+    }
+
+    if (settingsConveyor != null) {
+        ConveyorSettingsDialog(
+            conveyorId = settingsConveyor!!.conveyorId,
+            conveyorName = settingsConveyor!!.name,
+            viewModel = viewModel,
+            onDismiss = { settingsConveyor = null }
+        )
     }
 
     if (confirmDamagedRunId != null) {
@@ -283,12 +358,125 @@ fun ConveyorsScreen(
         )
     }
 
+    if (skipReplacementRunId != null) {
+        AlertDialog(
+            onDismissRequest = { skipReplacementRunId = null },
+            title = { Text(stringResource(R.string.confirm)) },
+            text = { Text(stringResource(R.string.confirm_skip_replacements)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val runId = skipReplacementRunId!!
+                    skipReplacementRunId = null
+                    viewModel.skipReplacement(runId) {
+                        selectedConveyorForDetails = null
+                    }
+                }) {
+                    Text(stringResource(R.string.yes), color = DANGER)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { skipReplacementRunId = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (errorMessage != null && conveyors.isNotEmpty()) {
         ErrorDialog(
             accent = DANGER,
             message = errorMessage!!.text,
             onClose = viewModel::clearError
         )
+    }
+}
+
+@Composable
+private fun ConveyorSettingsDialog(
+    conveyorId: String,
+    conveyorName: String,
+    viewModel: ConveyorsViewModel,
+    onDismiss: () -> Unit
+) {
+    var beltSpeedCmText by remember { mutableStateOf("") }
+    var stopDelayText by remember { mutableStateOf("") }
+    var minGapCmText by remember { mutableStateOf("") }
+    var sensorOffFilterText by remember { mutableStateOf("") }
+    var mergeWindowText by remember { mutableStateOf("") }
+    var noiseMaxText by remember { mutableStateOf("") }
+    var jogMaxRunText by remember { mutableStateOf("") }
+    var isSaving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(conveyorId) {
+        viewModel.getConveyorSettings(conveyorId) { settings ->
+            beltSpeedCmText = (settings.beltSpeedMmPerSec / 10.0).toString()
+            stopDelayText = settings.stopDelaySec.toString()
+            minGapCmText = ((settings.minGapMm + 9) / 10).toString()
+            sensorOffFilterText = (settings.sensorOffFilterMs ?: 20).toString()
+            mergeWindowText = (settings.mergeWindowMs ?: 0).toString()
+            noiseMaxText = (settings.noiseMaxMs ?: 0).toString()
+            jogMaxRunText = (settings.jogMaxRunSec ?: 60).toString()
+        }
+    }
+
+    BottomSheetDialog(
+        title = stringResource(R.string.conveyor_settings_title, conveyorName),
+        onClose = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.belt_speed_cm_s), hint = "0.0", value = beltSpeedCmText, onValueChange = { beltSpeedCmText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.stop_delay_sec), hint = "0", value = stopDelayText, onValueChange = { stopDelayText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.min_gap_cm), hint = "0", value = minGapCmText, onValueChange = { minGapCmText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.sensor_off_filter_ms), hint = "20", value = sensorOffFilterText, onValueChange = { sensorOffFilterText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.merge_window_ms), hint = "0", value = mergeWindowText, onValueChange = { mergeWindowText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.noise_max_ms), hint = "0", value = noiseMaxText, onValueChange = { noiseMaxText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(8.dp)
+            Field(label = stringResource(R.string.jog_max_run_sec), hint = "60", value = jogMaxRunText, onValueChange = { jogMaxRunText = it }, isNumber = true, modifier = Modifier.fillMaxWidth())
+            MarginVertical(16.dp)
+
+            FullBtn(
+                label = stringResource(R.string.save),
+                color = PLC_ACCENT,
+                saving = isSaving,
+                onClick = {
+                    val beltSpeed = (beltSpeedCmText.toDoubleOrNull() ?: 0.0) * 10.0
+                    val stopDelay = stopDelayText.toIntOrNull() ?: 0
+                    val minGap = (minGapCmText.toIntOrNull() ?: 0) * 10
+                    val sensorOff = sensorOffFilterText.toIntOrNull()
+                    val mergeWin = mergeWindowText.toIntOrNull()
+                    val noiseMax = noiseMaxText.toIntOrNull()
+                    val jogMax = jogMaxRunText.toIntOrNull()
+
+                    val settings = ConveyorSettings(
+                        beltSpeedMmPerSec = beltSpeed.toInt(),
+                        stopDelaySec = stopDelay,
+                        minGapMm = minGap,
+                        sensorOffFilterMs = sensorOff,
+                        mergeWindowMs = mergeWin,
+                        noiseMaxMs = noiseMax,
+                        jogMaxRunSec = jogMax
+                    )
+                    isSaving = true
+                    viewModel.updateConveyorSettings(conveyorId, settings) {
+                        isSaving = false
+                        onDismiss()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            MarginVertical(16.dp)
+        }
     }
 }
 
@@ -403,6 +591,16 @@ private fun ConveyorListItem(
 @Composable
 private fun ConveyorDetailsContent(
     conveyor: Conveyor,
+    canStart: Boolean,
+    canPause: Boolean,
+    canResume: Boolean,
+    canStop: Boolean,
+    canManualControl: Boolean,
+    canResetFault: Boolean,
+    canUpdateSettings: Boolean,
+    canDamagedBags: Boolean,
+    canConfirmDamagedBags: Boolean,
+    canSkipDamagedReturn: Boolean,
     onStartClick: () -> Unit,
     onManualStart: () -> Unit,
     onManualReverse: () -> Unit,
@@ -415,7 +613,10 @@ private fun ConveyorDetailsContent(
     onResetFault: () -> Unit,
     onIncrementDamaged: () -> Unit,
     onDecrementDamaged: () -> Unit,
-    onConfirmDamaged: (String) -> Unit
+    onConfirmDamaged: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onStartReplacement: (String) -> Unit,
+    onSkipReplacement: (String) -> Unit
 ) {
     val colors = AppTheme.colors
     val effectiveStatus = if (!conveyor.online) ConveyorStatus.OFFLINE else conveyor.status
@@ -431,7 +632,7 @@ private fun ConveyorDetailsContent(
             else stringResource(R.string.conveyor_error)
         }
 
-    val visibility = getConveyorButtonVisibility(effectiveStatus)
+    val visibility = getConveyorButtonVisibility(conveyor)
 
     Column(
         modifier = Modifier
@@ -470,7 +671,16 @@ private fun ConveyorDetailsContent(
                     )
                 }
             }
-            Pill(label = effectiveStatus.label(), color = statusColor)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (canUpdateSettings && visibility.showSettings) {
+                    OutlineBtn(
+                        label = stringResource(R.string.settings),
+                        color = colors.muted,
+                        onClick = onOpenSettings
+                    )
+                }
+                Pill(label = effectiveStatus.label(), color = statusColor)
+            }
         }
 
         MarginVertical(10.dp)
@@ -526,6 +736,17 @@ private fun ConveyorDetailsContent(
             )
         }
 
+        if (conveyor.awaitingReplacement) {
+            val awaitingReplText = stringResource(R.string.awaiting_replacement_qty, conveyor.returnedQty)
+            MarginVertical(10.dp)
+            Text(
+                text = awaitingReplText,
+                color = ORANGE,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
         MarginVertical(12.dp)
 
         if (operation != null) {
@@ -549,7 +770,7 @@ private fun ConveyorDetailsContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Text("${operation.loadedQuantity} / ${operation.requiredQuantity}",color = colors.text)
+                Text("${operation.loadedQuantity} / ${operation.requiredQuantity}", color = colors.text)
             }
             MarginVertical(5.dp)
             LinearProgress(
@@ -559,7 +780,7 @@ private fun ConveyorDetailsContent(
             MarginVertical(12.dp)
         }
 
-        if (hasOrder && (effectiveStatus == ConveyorStatus.RUNNING || effectiveStatus == ConveyorStatus.PAUSED)) {
+        if (canDamagedBags && hasOrder && (effectiveStatus == ConveyorStatus.RUNNING || effectiveStatus == ConveyorStatus.PAUSED)) {
             var damagedCount by remember(conveyor.conveyorId, conveyor.damagedQty) {
                 mutableStateOf(conveyor.damagedQty)
             }
@@ -614,15 +835,17 @@ private fun ConveyorDetailsContent(
 
         val controlButtons = mutableListOf<@Composable (Modifier) -> Unit>()
 
-        if (visibility.showStart) {
+        if (visibility.showStart && canStart) {
             controlButtons.add { modifier ->
-                if (conveyor.awaitingDamageConfirmation || conveyor.damagedQty > 0 || (effectiveStatus == ConveyorStatus.COMPLETED && !runId.isNullOrEmpty())) {
-                    OutlineBtn(
-                        modifier = modifier,
-                        label = stringResource(R.string.confirm_damaged_bags),
-                        color = DANGER,
-                        onClick = { onConfirmDamaged(runId ?: conveyor.conveyorId) }
-                    )
+                if (conveyor.awaitingDamageConfirmation || (effectiveStatus == ConveyorStatus.COMPLETED && !runId.isNullOrEmpty())) {
+                    if (canConfirmDamagedBags) {
+                        OutlineBtn(
+                            modifier = modifier,
+                            label = stringResource(R.string.confirm_damaged_bags),
+                            color = DANGER,
+                            onClick = { onConfirmDamaged(runId ?: conveyor.conveyorId) }
+                        )
+                    }
                 } else {
                     OutlineBtn(
                         modifier = modifier,
@@ -634,7 +857,30 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showPause) {
+        if (visibility.showReplacement && canStart && !runId.isNullOrEmpty()) {
+            val loadReplText = stringResource(R.string.load_replacements_qty, conveyor.returnedQty)
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = loadReplText,
+                    color = GREEN,
+                    onClick = { onStartReplacement(runId) }
+                )
+            }
+        }
+
+        if (visibility.showSkipReplacement && canSkipDamagedReturn && !runId.isNullOrEmpty()) {
+            controlButtons.add { modifier ->
+                OutlineBtn(
+                    modifier = modifier,
+                    label = stringResource(R.string.skip_replacements),
+                    color = DANGER,
+                    onClick = { onSkipReplacement(runId) }
+                )
+            }
+        }
+
+        if (visibility.showPause && canPause) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -645,7 +891,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showResume) {
+        if (visibility.showResume && canResume) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -656,7 +902,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showStop) {
+        if (visibility.showStop && canStop) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -667,7 +913,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showResetFault) {
+        if (visibility.showResetFault && canResetFault) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -678,7 +924,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showManualFwd) {
+        if (visibility.showManualFwd && canManualControl) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -689,7 +935,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showManualRev) {
+        if (visibility.showManualRev && canManualControl) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -700,7 +946,7 @@ private fun ConveyorDetailsContent(
             }
         }
 
-        if (visibility.showManualStop) {
+        if (visibility.showManualStop && canManualControl) {
             controlButtons.add { modifier ->
                 OutlineBtn(
                     modifier = modifier,
@@ -744,6 +990,9 @@ private fun ConfirmDamagedBagsDialog(
     var selectedReason by remember { mutableStateOf<DamageReason?>(reasons.firstOrNull()) }
     var noteText by remember { mutableStateOf("") }
     var reasonMenuExpanded by remember { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val selectDamageReasonError = stringResource(R.string.select_damage_reason_error)
+    val otherReasonNoteError = stringResource(R.string.other_reason_note_error)
 
     BottomSheetDialog(
         title = stringResource(R.string.confirm_damaged_bags),
@@ -812,6 +1061,11 @@ private fun ConfirmDamagedBagsDialog(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            if (validationError != null) {
+                MarginVertical(8.dp)
+                Text(text = validationError!!, color = DANGER, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+
             MarginVertical(16.dp)
             FullBtn(
                 label = stringResource(R.string.confirm_damaged_bags),
@@ -819,6 +1073,15 @@ private fun ConfirmDamagedBagsDialog(
                 saving = isSaving,
                 onClick = {
                     val qty = damagedQtyText.toIntOrNull() ?: 0
+                    if (qty > 0 && selectedReason == null) {
+                        validationError = selectDamageReasonError
+                        return@FullBtn
+                    }
+                    if (selectedReason?.code?.equals("Other", ignoreCase = true) == true && noteText.isBlank()) {
+                        validationError = otherReasonNoteError
+                        return@FullBtn
+                    }
+                    validationError = null
                     val reasonCode = selectedReason?.code ?: ""
                     onConfirm(runId, qty, reasonCode, noteText)
                 },

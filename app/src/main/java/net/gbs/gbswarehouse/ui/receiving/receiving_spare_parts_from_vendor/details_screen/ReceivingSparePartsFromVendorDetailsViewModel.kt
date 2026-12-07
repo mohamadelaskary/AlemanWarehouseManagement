@@ -83,7 +83,7 @@ class ReceivingSparePartsFromVendorDetailsViewModel @Inject constructor(
                 clear()
 
             is ReceivingSparePartsFromVendorEvent.OnMaterialSelected ->
-                loadMaterial(event.materialCode)
+                loadMaterial(event.materialCode, event.poItemNumber)
 
             is ReceivingSparePartsFromVendorEvent.OnMaterialCodeInputEntered ->
                 updateMaterialCodeInput(event.materialCode)
@@ -302,10 +302,12 @@ class ReceivingSparePartsFromVendorDetailsViewModel @Inject constructor(
     }
 
     private fun loadMaterial(
-        materialCode: String
+        materialCode: String,
+        poItemNumber: String? = null
     ) {
         val state = _uiState.value
-        val selectedMaterial = state.materials.find { material -> material.materialCode == materialCode }
+        val selectedMaterial = state.materials.find { poItemNumber != null && it.poItemNumber == poItemNumber }
+            ?: state.materials.find { material -> material.materialCode == materialCode }
         if (selectedMaterial==null){
             _uiState.update {
                 it.copy(

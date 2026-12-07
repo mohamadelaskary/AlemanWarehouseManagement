@@ -1,5 +1,8 @@
 package net.gbs.gbswarehouse.ui.issue.issuing_sales_orders_plastic.orders_list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,18 +13,35 @@ import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsPlasticOrder
 import net.gbs.gbswarehouse.domain.usecase.GetFinishedGoodsPlasticOrdersUseCase
+import net.gbs.gbswarehouse.domain.usecase.issuing.SyncSAPSalesOrderPlasticItemsUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class IssueOrdersListPlasticViewModel @Inject constructor(
-    private val getFinishedGoodsPlasticOrdersUseCase: GetFinishedGoodsPlasticOrdersUseCase
+    private val getFinishedGoodsPlasticOrdersUseCase: GetFinishedGoodsPlasticOrdersUseCase,
+    private val syncSAPSalesOrderPlasticItemsUseCase: SyncSAPSalesOrderPlasticItemsUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(IssueOrdersListPlasticState())
     val state = _state.asStateFlow()
 
+    var isSyncing by mutableStateOf(false)
+        private set
+
     init {
         onEvent(IssueOrdersListPlasticEvent.Refresh)
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPSalesOrderPlasticItemsUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            getOrders()
+        }
     }
 
     fun onEvent(event: IssueOrdersListPlasticEvent) {

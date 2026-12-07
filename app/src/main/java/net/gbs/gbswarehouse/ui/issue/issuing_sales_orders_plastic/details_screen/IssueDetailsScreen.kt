@@ -397,7 +397,10 @@ fun IssueSalesOrdersDetailsPlasticScreen(
             )
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    FinishedGoodsPlasticItemDialogItem(m, accent) {
+                    FinishedGoodsPlasticItemDialogItem(
+                        m, accent,
+                        isAdded = state.addedItems.any { it.itemNumber == m.itemNo }
+                    ) {
                         viewModel.onEvent(IssueDetailsPlasticEvent.OnMaterialSelected(m))
                     }
                     Spacer(Modifier.height(6.dp))
@@ -743,15 +746,19 @@ private fun Chip(text: String) {
 }
 
 @Composable
-fun FinishedGoodsPlasticItemDialogItem(item: FinishedGoodsPlasticItem, accent: Color, onClick: () -> Unit) {
+fun FinishedGoodsPlasticItemDialogItem(item: FinishedGoodsPlasticItem, accent: Color, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(colors.card).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.card)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }.padding(11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(item.materialCode ?: "", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(item.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!item.itemNo.isNullOrBlank()) {
                     Surface(

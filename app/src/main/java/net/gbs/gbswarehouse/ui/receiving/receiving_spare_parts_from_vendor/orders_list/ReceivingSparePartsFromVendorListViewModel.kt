@@ -17,18 +17,35 @@ import net.gbs.gbswarehouse.Order
 import net.gbs.gbswarehouse.core.network.NetworkResult
 import net.gbs.gbswarehouse.data.remote.mapper.toPurchaseOrder
 import net.gbs.gbswarehouse.domain.usecase.GetReceivingSparePartsFromVendorPurchaseOrdersListUseCase
+import net.gbs.gbswarehouse.domain.usecase.receiving.SyncSAPPurchaseOrderSparePartsUseCase
 import javax.inject.Inject
 @HiltViewModel
 class ReceivingSparePartsFromVendorListViewModel
 @Inject constructor(
-    private val getReceivingSparePartsFromVendorPurchaseOrdersListUseCase: GetReceivingSparePartsFromVendorPurchaseOrdersListUseCase
+    private val getReceivingSparePartsFromVendorPurchaseOrdersListUseCase: GetReceivingSparePartsFromVendorPurchaseOrdersListUseCase,
+    private val syncSAPPurchaseOrderSparePartsUseCase: SyncSAPPurchaseOrderSparePartsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReceivingSparePartsFromVendorOrdersListState())
     val uiState = _uiState.asStateFlow()
 
+    var isSyncing by mutableStateOf(false)
+        private set
+
     init {
         // Removed to avoid duplicate calls, handled by LaunchedEffect in UI
+    }
+
+    fun syncData() {
+        viewModelScope.launch {
+            isSyncing = true
+            try {
+                syncSAPPurchaseOrderSparePartsUseCase()
+            } catch (_: Exception) {
+            }
+            isSyncing = false
+            loadOrders()
+        }
     }
 
     fun onEvent(event: ReceivingSparePartsFromVendorOrdersListEvent) {

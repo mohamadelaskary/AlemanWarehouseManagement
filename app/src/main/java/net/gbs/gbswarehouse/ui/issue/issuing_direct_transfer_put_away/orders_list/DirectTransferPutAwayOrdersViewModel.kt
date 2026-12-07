@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.core.network.errorString
 import net.gbs.gbswarehouse.domain.model.DirectTransferPutAwayDocument
 import net.gbs.gbswarehouse.domain.usecase.issuing.GetDirectTransferPutAwayDocumentsUseCase
 import javax.inject.Inject
@@ -54,9 +55,9 @@ class DirectTransferPutAwayOrdersViewModel @Inject constructor(
                     filterDocuments()
                 }
                 is NetworkResult.BusinessError -> _errorMessage.value = result.message
-                is NetworkResult.HttpError -> _errorMessage.value = result.message
-                is NetworkResult.NetworkError -> _errorMessage.value = result.message
-                is NetworkResult.UnknownError -> _errorMessage.value = result.message
+                is NetworkResult.HttpError,
+                is NetworkResult.NetworkError,
+                is NetworkResult.UnknownError -> _errorMessage.value = result.errorString
                 is NetworkResult.Loading -> _isLoading.value = true
             }
             _isLoading.value = false

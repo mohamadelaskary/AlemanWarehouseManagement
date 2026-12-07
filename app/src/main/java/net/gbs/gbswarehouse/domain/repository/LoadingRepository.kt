@@ -55,6 +55,8 @@ interface LoadingRepository {
     suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit>
     suspend fun getDamageReasons(): NetworkResult<List<DamageReason>>
     suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit>
+    suspend fun startReplacement(runId: String): NetworkResult<LoadingRunDto>
+    suspend fun skipReplacement(runId: String): NetworkResult<LoadingRunDto>
     suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation>
     suspend fun reportFailure(operationId: String, reason: String): NetworkResult<LoadingOperation>
 

@@ -32,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
 import net.gbs.gbswarehouse.TopBar
@@ -55,13 +56,20 @@ fun IssuingInternalOrdersScreen(
         TopBar(title = "صرف", subtitle = "أمر داخلي", accent = accent,
             onBack = { navController.popBackStack() })
 
-        // Search
-        SearchBox(
-            value = viewModel.orderSearch,
-            onValueChange = { viewModel.orderSearch = it },
-            placeholder = "بحث بالرقم أو الاسم...",
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = viewModel.orderSearch,
+                onValueChange = { viewModel.orderSearch = it },
+                placeholder = "بحث بالرقم أو الاسم...",
+                modifier = searchModifier
+            )
+        }
 
         // Count
         Row(

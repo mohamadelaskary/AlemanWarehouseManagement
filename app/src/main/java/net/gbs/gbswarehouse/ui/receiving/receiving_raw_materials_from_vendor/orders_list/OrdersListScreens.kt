@@ -50,6 +50,7 @@ import net.gbs.gbswarehouse.Pill
 import net.gbs.gbswarehouse.R
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.SearchBox
+import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.RawMaterialsPurchaseOrder
 import net.gbs.gbswarehouse.domain.model.RawMaterialsPurchaseOrderItem
@@ -69,13 +70,20 @@ fun ReceivingRawMaterialsFromVendorListScreen(
         TopBar(title = stringResource(R.string.receiving), subtitle = stringResource(R.string.receiving_raw_materials_fron_vendor), accent = accent,
             onBack = { navController.popBackStack() })
 
-        // Search
-        SearchBox(
-            value = state.searchText,
-            onValueChange = { viewModel.onEvent(ReceivingRawMaterialsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
-            placeholder = stringResource(R.string.search_by_number_or_name),
+        // Search + Refresh + Sync with SAP
+        SearchAndSyncRow(
+            accent = accent,
+            isSyncing = viewModel.isSyncing,
+            onSync = { viewModel.syncData() },
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        ) { searchModifier ->
+            SearchBox(
+                value = state.searchText,
+                onValueChange = { viewModel.onEvent(ReceivingRawMaterialsFromVendorOrdersListEvent.OnSearchTextChanged(it)) },
+                placeholder = stringResource(R.string.search_by_number_or_name),
+                modifier = searchModifier
+            )
+        }
 
         // Count
         Row(

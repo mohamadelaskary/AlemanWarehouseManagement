@@ -3,6 +3,7 @@ package net.gbs.gbswarehouse.domain.repository
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.gbs.gbswarehouse.core.network.NetworkResult
+import net.gbs.gbswarehouse.data.remote.dto.response.LoadingRunDto
 import net.gbs.gbswarehouse.domain.model.Conveyor
 import net.gbs.gbswarehouse.domain.model.DamageReason
 import net.gbs.gbswarehouse.domain.model.LoadingEvent
@@ -47,10 +48,13 @@ interface PlcDataSource {
     suspend fun stopReverse(conveyorId: Int): NetworkResult<Conveyor>
     suspend fun pauseConveyor(conveyorId: String): NetworkResult<Unit>
     suspend fun resumeConveyor(conveyorId: String): NetworkResult<Unit>
+    suspend fun resetConveyorFault(conveyorId: String): NetworkResult<Unit>
     suspend fun incrementDamagedBags(runId: String): NetworkResult<Unit>
     suspend fun decrementDamagedBags(runId: String): NetworkResult<Unit>
     suspend fun getDamageReasons(): NetworkResult<List<DamageReason>>
     suspend fun confirmDamagedBags(runId: String, damagedQty: Int, reason: String, note: String): NetworkResult<Unit>
+    suspend fun startReplacement(runId: String): NetworkResult<LoadingRunDto>
+    suspend fun skipReplacement(runId: String): NetworkResult<LoadingRunDto>
     suspend fun addOnePack(operationId: String): NetworkResult<LoadingOperation>
     suspend fun reportFailure(operationId: String, reason: String): NetworkResult<LoadingOperation>
 

@@ -128,11 +128,15 @@ class IssueScrapViewModel @Inject constructor(
             is IssueScrapEvent.OnBarcodeScanned -> {
                 val st = _state.value
                 if (st.selectedMatStock == null) {
-                    val mat = st.eligibleStock.find { it.materialCode == event.barcode }
-                    if (mat != null) {
-                        onEvent(IssueScrapEvent.OnMaterialSelected(mat))
-                    } else {
-                        _state.update { it.copy(matErrorMessage = Message.Resource(R.string.material_not_in_scrap_list)) }
+                    val matches = st.eligibleStock.filter { it.materialCode == event.barcode }
+                    when {
+                        matches.isEmpty() -> _state.update {
+                            it.copy(matErrorMessage = Message.Resource(R.string.material_not_in_scrap_list))
+                        }
+                        matches.size == 1 -> onEvent(IssueScrapEvent.OnMaterialSelected(matches.first()))
+                        else -> _state.update {
+                            it.copy(matDlg = true, matSearchText = event.barcode)
+                        }
                     }
                 } else if (st.selBinData == null || st.binInput.isEmpty()) {
                     onEvent(IssueScrapEvent.OnScanBin(event.barcode))

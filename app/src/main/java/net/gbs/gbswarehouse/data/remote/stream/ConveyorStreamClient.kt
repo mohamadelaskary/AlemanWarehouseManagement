@@ -453,6 +453,38 @@ class ConveyorStreamClient @Inject constructor(
     private fun JsonObject.string(key: String): String? =
         get(key)?.takeIf { it.isJsonPrimitive }?.asString
 
+    fun loadingOrdersStream(): Flow<String> = flow {
+        var backoffMs = INITIAL_BACKOFF_MS
+        while (true) {
+            try {
+                val request = newRequest(httpUrl("api/Conveyors/LoadingOrdersStream"))
+                    .header("Accept", "text/event-stream")
+                    .header("Cache-Control", "no-cache")
+                    .get()
+                    .build()
+                val response = execute(request)
+                try {
+                    if (!response.isSuccessful) throw IOException("Loading orders stream connect failed: HTTP ${response.code}")
+                    rawFrames(response).collect { payload ->
+                        backoffMs = INITIAL_BACKOFF_MS
+                        emit(payload)
+                    }
+                    throw IOException("Loading orders stream ended")
+                } finally {
+                    response.close()
+                }
+            } catch (e: TimeoutCancellationException) {
+                delay(backoffMs)
+                backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                delay(backoffMs)
+                backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+            }
+        }
+    }.flowOn(Dispatchers.IO)
+
     companion object {
         private const val STREAM_PATH = "api/Conveyors/Stream"
         private const val HUB_PATH = "api/Conveyors/Stream"

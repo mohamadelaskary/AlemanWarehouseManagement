@@ -242,6 +242,18 @@ class ConfirmDamagedBagsUseCase @Inject constructor(
         repository.confirmDamagedBags(runId, damagedQty, reason, note)
 }
 
+class StartReplacementUseCase @Inject constructor(
+    private val repository: LoadingRepository
+) {
+    suspend operator fun invoke(runId: String): NetworkResult<LoadingRunDto> = repository.startReplacement(runId)
+}
+
+class SkipReplacementUseCase @Inject constructor(
+    private val repository: LoadingRepository
+) {
+    suspend operator fun invoke(runId: String): NetworkResult<LoadingRunDto> = repository.skipReplacement(runId)
+}
+
 data class LoadingUseCases(
     val getLoadingOrders: GetLoadingOrdersUseCase,
     val getLoadingOrderDetails: GetLoadingOrderDetailsUseCase,
@@ -260,7 +272,7 @@ data class LoadingUseCases(
     val manualStartConveyor: ManualStartConveyorUseCase,
     val manualStopConveyor: ManualStopConveyorUseCase,
     val addOnePack: AddOnePackUseCase,
-    val reportLoadingFailure: ReportLoadingFailureUseCase,
+    val reportFailure: ReportLoadingFailureUseCase,
     val getLoadingOperation: GetLoadingOperationUseCase,
     val getActiveLoadingOperation: GetActiveLoadingOperationUseCase,
     val resetConveyorFault: ResetConveyorFaultUseCase,
@@ -275,6 +287,8 @@ data class LoadingUseCases(
     val decrementDamagedBags: DecrementDamagedBagsUseCase,
     val getDamageReasons: GetDamageReasonsUseCase,
     val confirmDamagedBags: ConfirmDamagedBagsUseCase,
+    val startReplacement: StartReplacementUseCase,
+    val skipReplacement: SkipReplacementUseCase,
     val pauseConveyor: PauseConveyorUseCase,
     val resumeConveyor: ResumeConveyorUseCase,
     val stopConveyor: StopConveyorUseCase

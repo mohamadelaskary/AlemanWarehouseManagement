@@ -58,7 +58,6 @@ fun PermissionsDto.toPermissions(): Permissions {
         isConveyorLoadingUpdateSettings = isConveyorLoadingUpdateSettings ?: false,
         isConveyorLoadingDamagedBags = isConveyorLoadingDamagedBags ?: false,
         isConveyorLoadingConfirmDamagedBags = isConveyorLoadingConfirmDamagedBags ?: false,
-        isConveyorLoadingReturnDamagedBags = isConveyorLoadingReturnDamagedBags ?: false,
         isConveyorLoadingSkipDamagedReturn = isConveyorLoadingSkipDamagedReturn ?: false,
         erpMode = erpMode ?: "",
         requiresErpCredentials = requiresErpCredentials ?: false

@@ -365,7 +365,13 @@ fun IssueSalesOrdersDetailsScreen(
             )
             LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 20.dp)) {
                 itemsIndexed(state.filteredMaterials) { _, m ->
-                    FinishedGoodsFeedItemDialogItem(m, accent) {
+                    FinishedGoodsFeedItemDialogItem(
+                        m, accent,
+                        isAdded = state.addedItems.any {
+                            it.orderNumber == (m.salesOrder ?: state.order?.salesOrder ?: "") &&
+                                it.itemNumber == (m.itemNo ?: "")
+                        }
+                    ) {
                         viewModel.onEvent(IssueDetailsEvent.OnMaterialSelected(m))
                     }
                     Spacer(Modifier.height(6.dp))
@@ -530,16 +536,20 @@ private fun Chip(text: String) {
 }
 
 @Composable
-fun FinishedGoodsFeedItemDialogItem(item: FinishedGoodsFeedItem, accent: Color, onClick: () -> Unit) {
+fun FinishedGoodsFeedItemDialogItem(item: FinishedGoodsFeedItem, accent: Color, isAdded: Boolean = false, onClick: () -> Unit) {
     val colors = AppTheme.colors
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(colors.card).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .background(if (isAdded) colors.succ.copy(alpha = 0.10f) else colors.card)
+            .border(1.dp, if (isAdded) colors.succ else colors.border, RoundedCornerShape(10.dp))
             .clickable { onClick() }.padding(11.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(item.materialCode ?: "", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("#${item.salesOrder ?: ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(item.materialCode ?: "", color = if (isAdded) colors.succ else accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (isAdded) Text("✓", color = colors.succ, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("#${item.salesOrder ?: ""}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(item.materialDescription ?: "", color = colors.text, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
