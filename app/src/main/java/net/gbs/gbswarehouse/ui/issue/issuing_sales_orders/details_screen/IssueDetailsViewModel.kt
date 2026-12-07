@@ -40,7 +40,7 @@ class IssueDetailsViewModel @Inject constructor(
 
     /**
      * Quantity of the line being edited, held until the stock list for its bin has been
-     * re-fetched by loadStock so the reload does not overwrite it with the maximum.
+     * re-fetched by [loadBinStock] so the reload does not overwrite it with the maximum.
      */
     private var pendingStockRestore: StockSelectionRestore? = null
 
@@ -77,18 +77,14 @@ class IssueDetailsViewModel @Inject constructor(
         when (event) {
             is IssueDetailsEvent.LoadOrderDetails -> loadOrderDetails(event.carNo)
             is IssueDetailsEvent.OnBarcodeScanned -> {
-                if (_state.value.selectedMaterial == null) {
-                    handleScannedMaterial(event.code)
-                } else if (_state.value.binData == null || _state.value.binInput.isEmpty()) {
+                // Bin first: while no bin has been scanned every code is treated as a bin
+                // code. Once a bin is loaded the code is treated as a material code and the
+                // bin (and its stock) is kept until the user clears it.
+                if (_state.value.binData == null) {
+                    _state.update { it.copy(binInput = event.code) }
                     scanBin(event.code)
                 } else {
-                    val hasMatch = _state.value.order?.lines.orEmpty()
-                        .any { it.materialCode == event.code }
-                    if (hasMatch) {
-                        handleScannedMaterial(event.code)
-                    } else {
-                        scanBin(event.code)
-                    }
+                    handleScannedMaterial(event.code)
                 }
             }
             is IssueDetailsEvent.OnBinInputChanged -> _state.update { it.copy(binInput = event.text, binCodeError = null) }
@@ -131,35 +127,55 @@ class IssueDetailsViewModel @Inject constructor(
 
     private fun editLine(index: Int) {
         val line = _state.value.addedItems.getOrNull(index) ?: return
-        _state.update { it.copy(addedItems = it.addedItems.toMutableList().apply { removeAt(index) }) }
+        _state.update {
+            it.copy(
+                addedItems = it.addedItems.toMutableList().apply { removeAt(index) },
+                selectedMaterial = null,
+                materialCodeInput = "",
+                quantity = "",
+                quantityError = null,
+                selectedOnHandStock = null,
+                stockOnHandList = emptyList(),
+                availableStock = 0.0,
+                maxQty = 0.0,
+                stockError = null,
+                stockSearch = ""
+            )
+        }
 
-        // Re-select the material so the bin / stock section becomes usable again. Search the
-        // unfiltered order items, otherwise this fails while a material search text is set.
+        // Re-select the material so the stock / quantity section becomes usable again. Search
+        // the unfiltered order items, otherwise this fails while a material search text is set.
         val mat = _state.value.order?.lines.orEmpty()
-            .firstOrNull { it.itemNo == line.itemNumber }
-        if (mat == null) return
-        selectMaterial(mat)
+            .firstOrNull { it.itemNo == line.itemNumber } ?: return
 
         val group = _state.value.workersGroups.find { it.workerGroupCode == line.workerGroupCode }
         _state.update {
             it.copy(
-                binInput = line.storageBinCode ?: "",
+                selectedMaterial = mat,
+                materialCodeInput = mat.materialCode ?: "",
                 quantity = formatQty(line.receivedQuantity),
                 selectedWorkersGroup = group,
                 workersGroupSearchText = group?.spinnerLabel() ?: "",
                 quantityError = null,
-                stockError = null
+                stockError = null,
+                error = null
             )
         }
 
-        if (line.storageBinCode.isNullOrEmpty()) return
-        // Re-scan the bin, then re-apply the saved batch / valuation type and quantity.
+        if (line.storageBinCode.isNullOrEmpty()) {
+            _state.update { it.copy(binData = null, binInput = "", binStockList = emptyList()) }
+            return
+        }
+
+        // Re-scan the bin (which reloads all of its stock), then re-apply the saved batch /
+        // valuation type and quantity once the stock list arrives.
         pendingStockRestore = StockSelectionRestore(
             batch = line.batch,
             valuationType = line.valuationType,
             qty = formatQty(line.receivedQuantity)
         )
-        scanBin(line.storageBinCode)
+        _state.update { it.copy(binInput = line.storageBinCode ?: "") }
+        scanBin(line.storageBinCode ?: "")
     }
 
     private fun loadOrderDetails(carNo: String) {
@@ -191,11 +207,17 @@ class IssueDetailsViewModel @Inject constructor(
     }
 
     private fun selectMaterial(item: FinishedGoodsFeedItem) {
-        val alreadyAdded = _state.value.addedItems.any {
-            it.orderNumber == (item.salesOrder ?: _state.value.order?.salesOrder ?: "") &&
-                it.itemNumber == (item.itemNo ?: "")
+        val st = _state.value
+        if (st.binData == null) {
+            _state.update {
+                it.copy(
+                    error = Message.Resource(R.string.please_scan_bin_code_first),
+                    showMaterialDialog = false
+                )
+            }
+            return
         }
-        if (alreadyAdded) {
+        if (st.remainingOrderedQty(item) <= 0.0) {
             _state.update {
                 it.copy(
                     error = Message.Resource(R.string.material_already_added),
@@ -205,27 +227,27 @@ class IssueDetailsViewModel @Inject constructor(
             return
         }
 
+        pendingStockRestore = null
         _state.update {
             it.copy(
                 selectedMaterial = item,
                 materialCodeInput = item.materialCode ?: "",
                 showMaterialDialog = false,
                 error = null,
-                binData = null,
-                binInput = "",
-                binCodeError = null,
                 stockOnHandList = emptyList(),
                 selectedOnHandStock = null,
                 availableStock = 0.0,
                 maxQty = 0.0,
                 quantity = "",
-                quantityError = null
+                quantityError = null,
+                stockError = null,
+                stockSearch = ""
             )
         }
 
-        val bin = _state.value.binData
-        if (bin != null) {
-            loadStock(item, bin.storageBinCode ?: "")
+        // The bin keeps its already loaded stock; just filter it for the new material.
+        if (!st.isStockLoading) {
+            applyStockForMaterial()
         }
     }
 
@@ -236,132 +258,64 @@ class IssueDetailsViewModel @Inject constructor(
                 materialCodeInput = "",
                 quantity = "",
                 quantityError = null,
-                binData = null,
-                binInput = "",
-                binCodeError = null,
                 stockOnHandList = emptyList(),
                 selectedOnHandStock = null,
                 availableStock = 0.0,
                 maxQty = 0.0,
+                stockError = null,
+                stockSearch = "",
                 error = null
             )
         }
     }
 
     private fun scanBin(code: String) {
-        val material = _state.value.selectedMaterial
-        if (material == null) {
-            _state.update { it.copy(binCodeError = Message.Resource(R.string.please_scan_bin_code_first), binInput = "", binData = null) }
-            return
-        }
-
         viewModelScope.launch {
             _state.update { it.copy(isBinLoading = true, binCodeError = null) }
             when (val result = getStorageBinLocationIssuingUseCase(code)) {
                 is NetworkResult.Success -> {
                     val bin = result.data
-//                    if (bin.plantCode == material.plantCode) {
-                        _state.update {
-                            it.copy(
-                                isBinLoading = false,
-                                binData = bin,
-                                binInput = bin.storageBinCode ?: code,
-                                binCodeError = null
-                            )
-                        }
-                        loadStock(material, bin.storageBinCode ?: code)
-//                    } else {
-//                        _state.update {
-//                            it.copy(
-//                                isBinLoading = false,
-//                                binCodeError = "Bin plant code does not match material plant code",
-//                                binInput = "",
-//                                binData = null,
-//                                stockOnHandList = emptyList(),
-//                                selectedOnHandStock = null,
-//                                availableStock = 0.0,
-//                                maxQty = 0.0,
-//                                quantity = ""
-//                            )
-//                        }
-//                    }
-                }
-                is NetworkResult.BusinessError -> {
                     _state.update {
                         it.copy(
                             isBinLoading = false,
-                            binCodeError = Message.Real(result.message),
-                            binInput = "",
-                            binData = null,
-                            stockOnHandList = emptyList(),
-                            selectedOnHandStock = null,
-                            availableStock = 0.0,
-                            maxQty = 0.0,
-                            quantity = ""
+                            binData = bin,
+                            binInput = bin.storageBinCode ?: code,
+                            binCodeError = null
                         )
                     }
+                    // Bin was scanned first: load every stock row in it. If a material is
+                    // already selected (e.g. while editing a line) its stock is resolved
+                    // right after the list arrives.
+                    loadBinStock(bin.storageBinCode ?: code)
                 }
-                is NetworkResult.HttpError -> {
-                    _state.update {
-                        it.copy(
-                            isBinLoading = false,
-                            binCodeError = Message.Real(result.message),
-                            binInput = "",
-                            binData = null,
-                            stockOnHandList = emptyList(),
-                            selectedOnHandStock = null,
-                            availableStock = 0.0,
-                            maxQty = 0.0,
-                            quantity = ""
-                        )
-                    }
-                }
-                is NetworkResult.NetworkError -> {
-                    _state.update {
-                        it.copy(
-                            isBinLoading = false,
-                            binCodeError = Message.Real(result.message),
-                            binInput = "",
-                            binData = null,
-                            stockOnHandList = emptyList(),
-                            selectedOnHandStock = null,
-                            availableStock = 0.0,
-                            maxQty = 0.0,
-                            quantity = ""
-                        )
-                    }
-                }
-                is NetworkResult.UnknownError -> {
-                    _state.update {
-                        it.copy(
-                            isBinLoading = false,
-                            binCodeError = Message.Real(result.message),
-                            binInput = "",
-                            binData = null,
-                            stockOnHandList = emptyList(),
-                            selectedOnHandStock = null,
-                            availableStock = 0.0,
-                            maxQty = 0.0,
-                            quantity = ""
-                        )
-                    }
-                }
-                else -> {
-                    _state.update {
-                        it.copy(
-                            isBinLoading = false,
-                            binCodeError = Message.Real("Invalid bin code"),
-                            binInput = "",
-                            binData = null,
-                            stockOnHandList = emptyList(),
-                            selectedOnHandStock = null,
-                            availableStock = 0.0,
-                            maxQty = 0.0,
-                            quantity = ""
-                        )
-                    }
-                }
+                is NetworkResult.BusinessError -> binScanFailed(Message.Real(result.message))
+                is NetworkResult.HttpError -> binScanFailed(Message.Real(result.message))
+                is NetworkResult.NetworkError -> binScanFailed(Message.Real(result.message))
+                is NetworkResult.UnknownError -> binScanFailed(Message.Real(result.message))
+                else -> binScanFailed(Message.Real("Invalid bin code"))
             }
+        }
+    }
+
+    private fun binScanFailed(error: Message) {
+        _state.update {
+            it.copy(
+                isBinLoading = false,
+                binCodeError = error,
+                binInput = "",
+                binData = null,
+                binStockList = emptyList(),
+                selectedMaterial = null,
+                materialCodeInput = "",
+                stockOnHandList = emptyList(),
+                selectedOnHandStock = null,
+                availableStock = 0.0,
+                maxQty = 0.0,
+                quantity = "",
+                quantityError = null,
+                stockError = null,
+                stockSearch = ""
+            )
         }
     }
 
@@ -371,63 +325,136 @@ class IssueDetailsViewModel @Inject constructor(
                 binData = null,
                 binInput = "",
                 binCodeError = null,
+                binStockList = emptyList(),
+                selectedMaterial = null,
+                materialCodeInput = "",
                 quantity = "",
+                quantityError = null,
                 selectedOnHandStock = null,
                 stockOnHandList = emptyList(),
                 availableStock = 0.0,
-                maxQty = 0.0
+                maxQty = 0.0,
+                stockError = null,
+                stockSearch = "",
+                error = null,
+                isStockLoading = false
             )
         }
     }
 
-    private fun loadStock(material: FinishedGoodsFeedItem, storageBinCode: String) {
-        viewModelScope.launch {
-            _state.update { it.copy(isStockLoading = true, stockError = null) }
-            when (val result = getMaterialOnHandStockUseCase(storageBinCode, material.materialCode ?: "")) {
-                is NetworkResult.Success -> {
-                    val stockList = result.data ?: emptyList()
-                    if (stockList.isEmpty()) {
-                        _state.update {
-                            it.copy(
-                                stockOnHandList = emptyList(),
-                                selectedOnHandStock = null,
-                                availableStock = 0.0,
-                                maxQty = 0.0,
-                                quantity = "0",
-                                stockError = Message.Resource(R.string.no_stock_available)
-                            )
-                        }
-                    } else {
-                        val remainingQty = material.remainingQuantity ?: 0.0
-                        val resolved = resolveStockSelection(stockList, remainingQty, pendingStockRestore)
-                        pendingStockRestore = null
-                        _state.update {
-                            it.copy(
-                                stockOnHandList = stockList,
-                                selectedOnHandStock = resolved.selected,
-                                availableStock = resolved.availableQty,
-                                maxQty = resolved.maxQty,
-                                quantity = resolved.qty,
-                                stockSearch = resolved.searchText,
-                                quantityError = null,
-                                stockError = null
-                            )
-                        }
-                    }
+    /** Loads every stock row that exists in the scanned bin (no material filter). */
+    private suspend fun loadBinStock(storageBinCode: String) {
+        _state.update { it.copy(isStockLoading = true, stockError = null) }
+        when (val result = getMaterialOnHandStockUseCase(storageBinCode, null)) {
+            is NetworkResult.Success -> {
+                val rows = result.data ?: emptyList()
+                _state.update { it.copy(binStockList = rows) }
+                if (_state.value.selectedMaterial != null) {
+                    applyStockForMaterial()
+                } else {
+                    _state.update { it.copy(isStockLoading = false) }
                 }
-                is NetworkResult.BusinessError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.HttpError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.NetworkError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                is NetworkResult.UnknownError -> _state.update { it.copy(stockError = Message.Real(result.message)) }
-                else -> {}
             }
+            is NetworkResult.BusinessError -> stockLoadFailed(Message.Real(result.message))
+            is NetworkResult.HttpError -> stockLoadFailed(Message.Real(result.message))
+            is NetworkResult.NetworkError -> stockLoadFailed(Message.Real(result.message))
+            is NetworkResult.UnknownError -> stockLoadFailed(Message.Real(result.message))
+            else -> stockLoadFailed(Message.Real("Failed to load stock"))
+        }
+    }
+
+    private fun stockLoadFailed(error: Message) {
+        _state.update {
+            it.copy(
+                isStockLoading = false,
+                binStockList = emptyList(),
+                stockOnHandList = emptyList(),
+                selectedOnHandStock = null,
+                availableStock = 0.0,
+                maxQty = 0.0,
+                quantity = "",
+                stockError = error
+            )
+        }
+    }
+
+    /**
+     * Filters the loaded bin stock for the selected material and works out the batch /
+     * valuation selection and the maximum issue quantity (stock on hand vs order remaining).
+     */
+    private fun applyStockForMaterial() {
+        val st = _state.value
+        val material = st.selectedMaterial
+        val bin = st.binData
+        if (material == null || bin == null) {
             _state.update { it.copy(isStockLoading = false) }
+            return
+        }
+
+        val rows = adjustedStockRows(
+            allRows = st.binStockList,
+            materialCode = material.materialCode ?: "",
+            binCode = bin.storageBinCode ?: ""
+        )
+        if (rows.isEmpty()) {
+            pendingStockRestore = null
+            _state.update {
+                it.copy(
+                    isStockLoading = false,
+                    stockOnHandList = emptyList(),
+                    selectedOnHandStock = null,
+                    availableStock = 0.0,
+                    maxQty = 0.0,
+                    quantity = "0",
+                    stockSearch = "",
+                    stockError = Message.Resource(R.string.no_stock_available)
+                )
+            }
+            return
+        }
+
+        val resolved = resolveStockSelection(rows, st.remainingOrderedQty(material), pendingStockRestore)
+        pendingStockRestore = null
+        _state.update {
+            it.copy(
+                isStockLoading = false,
+                stockOnHandList = rows,
+                selectedOnHandStock = resolved.selected,
+                availableStock = resolved.availableQty,
+                maxQty = resolved.maxQty,
+                quantity = resolved.qty,
+                stockSearch = resolved.searchText,
+                quantityError = null,
+                stockError = null
+            )
+        }
+    }
+
+    /**
+     * Returns the bin stock rows for [materialCode] with the quantity already added to lines
+     * of this session subtracted, so the remaining quantity in the bin is used for validation.
+     */
+    private fun adjustedStockRows(
+        allRows: List<MaterialOnHandStock>,
+        materialCode: String,
+        binCode: String
+    ): List<MaterialOnHandStock> {
+        val addedForMaterial = _state.value.addedItems.filter {
+            it.materialCode == materialCode && it.storageBinCode == binCode
+        }
+        return allRows.filter { it.materialCode == materialCode }.map { row ->
+            val used = addedForMaterial.filter {
+                (it.batch ?: "") == (row.batch ?: "") &&
+                    (it.valuationType ?: "") == (row.valuationType ?: "")
+            }.sumOf { it.receivedQuantity }
+            row.copy(availableQty = ((row.availableQty ?: 0.0) - used).coerceAtLeast(0.0))
         }
     }
 
     private fun onOnHandStockSelected(stock: MaterialOnHandStock) {
+        val st = _state.value
         val availQty = stock.availableQty ?: 0.0
-        val remainingQty = _state.value.selectedMaterial?.remainingQuantity ?: 0.0
+        val remainingQty = st.selectedMaterial?.let { st.remainingOrderedQty(it) } ?: 0.0
         val maxQty = minOf(remainingQty, availQty)
         _state.update {
             it.copy(
@@ -459,38 +486,44 @@ class IssueDetailsViewModel @Inject constructor(
         val st = _state.value
         val bin = st.binData
         val material = st.selectedMaterial
-        
-        if (material == null) {
-            _state.update { it.copy(error = Message.Real("Please select material first")) }
+
+        if (bin == null) {
+            _state.update { it.copy(binCodeError = Message.Resource(R.string.please_scan_bin_code_first)) }
             return
         }
-        if (bin == null) {
-            _state.update { it.copy(binCodeError = Message.Real("Please scan bin first")) }
+        if (material == null) {
+            _state.update { it.copy(error = Message.Resource(R.string.please_select_material_first)) }
             return
         }
 
-        var hasError = false
         val isBatchManaged = st.stockOnHandList.any { it.isBatchManaged == true }
         val hasValuationType = !isBatchManaged && st.stockOnHandList.any { !it.valuationType.isNullOrEmpty() }
+        val isBatchOrValuationManaged = isBatchManaged || hasValuationType
 
-        if ((isBatchManaged || hasValuationType) && st.selectedOnHandStock == null) {
+        if (isBatchOrValuationManaged && st.selectedOnHandStock == null) {
             val err: Message = if (isBatchManaged) Message.Resource(R.string.select_a_batch) else Message.Resource(R.string.select_valuation_type)
             _state.update { it.copy(stockError = err) }
-            hasError = true
+            return
         }
 
-        val qtyStr = st.quantity
-        val qty = qtyStr.toDoubleOrNull() ?: 0.0
+        val qty = st.quantity.toDoubleOrNull() ?: 0.0
         if (qty <= 0) {
             _state.update { it.copy(quantityError = Message.Resource(R.string.please_enter_valid_quantity)) }
-            hasError = true
-        }
-        if (qty > st.maxQty) {
-            _state.update { it.copy(quantityError = Message.Resource(R.string.qty_exceed_max_qty) + formatQty(st.maxQty)) }
-            hasError = true
+            return
         }
 
-        if (hasError) return
+        // Quantity must not exceed both the order remaining quantity and the stock left in
+        // the bin (for the chosen batch / valuation type when the material is managed).
+        val stockLeft = if (isBatchOrValuationManaged) {
+            st.selectedOnHandStock?.availableQty ?: 0.0
+        } else {
+            st.stockOnHandList.sumOf { it.availableQty ?: 0.0 }
+        }
+        val maxAllowed = minOf(st.remainingOrderedQty(material), stockLeft)
+        if (qty > maxAllowed) {
+            _state.update { it.copy(quantityError = Message.Resource(R.string.qty_exceed_max_qty) + formatQty(maxAllowed)) }
+            return
+        }
 
         val newLine = FinishedGoodsFeedLine(
             materialCode = material.materialCode ?: "",
@@ -507,7 +540,9 @@ class IssueDetailsViewModel @Inject constructor(
             batch = st.selectedOnHandStock?.batch,
             valuationType = st.selectedOnHandStock?.valuationType
         )
-        
+
+        // Keep the bin and its stock so the user can add more lines in the same bin. Only
+        // the material selection / quantity of the current line is cleared.
         _state.update {
             it.copy(
                 addedItems = it.addedItems + newLine,
@@ -515,13 +550,12 @@ class IssueDetailsViewModel @Inject constructor(
                 materialCodeInput = "",
                 quantity = "",
                 quantityError = null,
-                binData = null,
-                binInput = "",
-                binCodeError = null,
                 stockOnHandList = emptyList(),
                 selectedOnHandStock = null,
                 availableStock = 0.0,
                 maxQty = 0.0,
+                stockError = null,
+                stockSearch = "",
                 error = null
             )
         }
@@ -572,6 +606,7 @@ class IssueDetailsViewModel @Inject constructor(
                             binData = null,
                             binInput = "",
                             binCodeError = null,
+                            binStockList = emptyList(),
                             stockOnHandList = emptyList(),
                             selectedOnHandStock = null,
                             availableStock = 0.0,

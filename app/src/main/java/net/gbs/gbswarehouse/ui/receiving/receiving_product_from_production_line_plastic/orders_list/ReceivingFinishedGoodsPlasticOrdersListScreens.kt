@@ -165,12 +165,23 @@ fun FinishedGoodsPlasticProductionOrderCard(
         border = BorderStroke(1.dp, if (hovered) colors.border2 else colors.border)
     ) {
         Column(modifier = Modifier.padding(14.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                "#${order.orderNumber}",
-                color = accent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "#${order.orderNumber}",
+                    color = accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Start
+                )
+                Text(
+                    "${order.orderDescription}",
+                    color = accent,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
             Spacer(Modifier.height(6.dp))
 //            if (isItemsShowed){
                 order.productionOrderItems.forEachIndexed { index, material ->

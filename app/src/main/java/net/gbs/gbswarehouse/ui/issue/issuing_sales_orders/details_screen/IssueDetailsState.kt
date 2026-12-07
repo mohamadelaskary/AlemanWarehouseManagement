@@ -17,6 +17,8 @@ data class IssueDetailsState(
     val binData: StorageBinLocation? = null,
     val isBinLoading: Boolean = false,
     val binCodeError: Message? = null,
+    /** All stock rows that exist in the scanned bin, regardless of the selected material. */
+    val binStockList: List<MaterialOnHandStock> = emptyList(),
     
     val stockOnHandList: List<MaterialOnHandStock> = emptyList(),
     val selectedOnHandStock: MaterialOnHandStock? = null,
@@ -48,4 +50,17 @@ data class IssueDetailsState(
     val successMessage: Message? = null,
 ) {
 
+    /**
+     * Quantity of [item] that can still be issued: the order line remaining quantity minus
+     * the quantity already added to the lines while this screen is open.
+     */
+    fun remainingOrderedQty(item: FinishedGoodsFeedItem): Double {
+        val total = item.remainingQuantity ?: item.quantity ?: 0.0
+        val orderNo = item.salesOrder ?: order?.salesOrder ?: ""
+        val itemNo = item.itemNo ?: ""
+        val added = addedItems
+            .filter { it.orderNumber == orderNo && it.itemNumber == itemNo }
+            .sumOf { it.receivedQuantity }
+        return (total - added).coerceAtLeast(0.0)
+    }
 }

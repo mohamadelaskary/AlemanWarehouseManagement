@@ -65,7 +65,7 @@ import net.gbs.gbswarehouse.domain.model.FinishedGoodsFeedItem
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsFeedLine
 import net.gbs.gbswarehouse.domain.model.MaterialOnHandStock
 import net.gbs.gbswarehouse.domain.model.Message
-import net.gbs.gbswarehouse.domain.model.WorkersGroup
+import net.gbs.gbswarehouse.formatQty
 import net.gbs.gbswarehouse.ui.MaterialImageButton
 import net.gbs.gbswarehouse.ui.issue.OnHandStockSection
 import net.gbs.gbswarehouse.ui.issue.issuing_cost_center.details_screen.IssuingSelectedBinCard
@@ -230,53 +230,109 @@ fun IssueSalesOrdersDetailsScreen(
                         )
                     }
 
-                    // Material Selection Section (with Bin input inside SelectedIssueMaterialCard)
+                    // Bin / location must be scanned first, then a material is selected.
                     item {
                         Section(label = stringResource(R.string.item_data), accent = accent) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    MatCodeInput(
-                                        value = state.materialCodeInput,
-                                        onValueChange = {
-                                            viewModel.onEvent(IssueDetailsEvent.OnMaterialCodeInputChanged(it))
-                                        },
-                                        colors = colors
-                                    )
-                                    if (state.error != null && state.selectedMaterial == null) {
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(state.error!!.text, color = colors.danger, fontSize = 10.sp)
+                            Text(
+                                stringResource(R.string.issuing_location_data),
+                                color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            BinCodeInput(
+                                value = state.binInput,
+                                onValueChange = {
+                                    viewModel.onEvent(IssueDetailsEvent.OnBinInputChanged(it))
+                                    if (it.length >= 4) {
+                                        viewModel.onEvent(IssueDetailsEvent.OnScanBin(it))
                                     }
-                                }
-                                OutlineBtn(stringResource(R.string.select_material), accent) {
-                                    viewModel.onEvent(IssueDetailsEvent.OnToggleMaterialDialog)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (state.binCodeError != null) {
+                                Text(
+                                    state.binCodeError!!.text,
+                                    color = colors.danger,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                            if (state.isBinLoading) {
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = accent,
+                                        modifier = Modifier.height(22.dp).width(22.dp)
+                                    )
                                 }
                             }
-
-                            
-                            if (state.selectedMaterial != null) {
+                            if (state.binData != null) {
                                 Spacer(Modifier.height(8.dp))
-                                SelectedIssueMaterialCard(
-                                    state = state,
+                                IssuingSelectedBinCard(
+                                    bin = state.binData!!,
                                     accent = accent,
-                                    onBinInputChanged = { viewModel.onEvent(IssueDetailsEvent.OnBinInputChanged(it)) },
-                                    onScanBin = { viewModel.onEvent(IssueDetailsEvent.OnScanBin(it)) },
-                                    onClearBin = { viewModel.onEvent(IssueDetailsEvent.OnClearBin) },
-                                    onStockSearchChanged = { viewModel.onEvent(IssueDetailsEvent.OnStockSearchTextChanged(it)) },
-                                    onStockSelected = { viewModel.onEvent(IssueDetailsEvent.OnOnHandStockSelected(it)) },
-                                    onQtyChange = { viewModel.onEvent(IssueDetailsEvent.OnQuantityChanged(it)) },
-                                    onAdd = { viewModel.onEvent(IssueDetailsEvent.OnAddLine) },
-                                    onClear = { viewModel.onEvent(IssueDetailsEvent.OnClearMaterial) },
-                                    workersGroups = state.workersGroups,
-                                    selectedWorkersGroup = state.selectedWorkersGroup,
-                                    workersGroupSearchText = state.workersGroupSearchText,
-                                    onWorkersGroupSearchTextChanged = { viewModel.onEvent(IssueDetailsEvent.OnWorkersGroupSearchTextChanged(it)) },
-                                    onWorkersGroupSelected = { viewModel.onEvent(IssueDetailsEvent.OnWorkersGroupSelected(it)) },
-                                    qtyError = state.quantityError
+                                    colors = colors,
+                                    onClear = { viewModel.onEvent(IssueDetailsEvent.OnClearBin) }
                                 )
+                            }
+
+                            if (state.binData == null) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    stringResource(R.string.please_scan_bin_code_first),
+                                    color = colors.muted, fontSize = 11.sp
+                                )
+                            } else {
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    stringResource(R.string.select_material),
+                                    color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        MatCodeInput(
+                                            value = state.materialCodeInput,
+                                            onValueChange = {
+                                                viewModel.onEvent(IssueDetailsEvent.OnMaterialCodeInputChanged(it))
+                                            },
+                                            colors = colors
+                                        )
+                                        if (state.error != null && state.selectedMaterial == null) {
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(state.error!!.text, color = colors.danger, fontSize = 10.sp)
+                                        }
+                                    }
+                                    OutlineBtn(stringResource(R.string.select_material), accent) {
+                                        viewModel.onEvent(IssueDetailsEvent.OnToggleMaterialDialog)
+                                    }
+                                }
+
+                                if (state.selectedMaterial != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    SelectedIssueMaterialCard(
+                                        state = state,
+                                        accent = accent,
+                                        onStockSearchChanged = {
+                                            viewModel.onEvent(IssueDetailsEvent.OnStockSearchTextChanged(it))
+                                        },
+                                        onStockSelected = {
+                                            viewModel.onEvent(IssueDetailsEvent.OnOnHandStockSelected(it))
+                                        },
+                                        onQtyChange = {
+                                            viewModel.onEvent(IssueDetailsEvent.OnQuantityChanged(it))
+                                        },
+                                        onAdd = { viewModel.onEvent(IssueDetailsEvent.OnAddLine) },
+                                        onClear = { viewModel.onEvent(IssueDetailsEvent.OnClearMaterial) },
+                                        qtyError = state.quantityError
+                                    )
+                                }
                             }
                         }
                     }
@@ -385,19 +441,11 @@ fun IssueSalesOrdersDetailsScreen(
 fun SelectedIssueMaterialCard(
     state: IssueDetailsState,
     accent: Color,
-    onBinInputChanged: (String) -> Unit,
-    onScanBin: (String) -> Unit,
-    onClearBin: () -> Unit,
     onStockSearchChanged: (String) -> Unit,
     onStockSelected: (MaterialOnHandStock) -> Unit,
     onQtyChange: (String) -> Unit,
     onAdd: () -> Unit,
     onClear: () -> Unit,
-    workersGroups: List<WorkersGroup>,
-    selectedWorkersGroup: WorkersGroup?,
-    workersGroupSearchText: String,
-    onWorkersGroupSearchTextChanged: (String) -> Unit,
-    onWorkersGroupSelected: (WorkersGroup) -> Unit,
     qtyError: Message? = null
 ) {
     val colors = AppTheme.colors
@@ -428,53 +476,24 @@ fun SelectedIssueMaterialCard(
         Spacer(Modifier.height(8.dp))
         
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            InfoCell(stringResource(R.string.required), item.quantity.toString(), accent, Modifier.weight(1f))
-            InfoCell(stringResource(R.string.remaining_quantity_), item.remainingQuantity.toString(), accent, Modifier.weight(1f))
+            InfoCell(stringResource(R.string.required), formatQty(item.quantity ?: 0.0), accent, Modifier.weight(1f))
+            InfoCell(stringResource(R.string.remaining_quantity_), formatQty(state.remainingOrderedQty(item)), accent, Modifier.weight(1f))
             InfoCell(stringResource(R.string.unit), item.uom ?: "", accent, Modifier.weight(1f))
         }
-        
+
         Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.issuing_location_data), color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        BinCodeInput(
-            value = state.binInput,
-            onValueChange = {
-                onBinInputChanged(it)
-                if (it.length >= 4) {
-                    onScanBin(it)
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        OnHandStockSection(
+            stockList = state.stockOnHandList,
+            selectedStock = state.selectedOnHandStock,
+            availableQty = state.availableStock,
+            isStockLoading = state.isStockLoading,
+            stockError = state.stockError,
+            stockSearchText = state.stockSearch,
+            onSearchTextChanged = onStockSearchChanged,
+            onStockSelected = onStockSelected,
+            accent = accent,
+            colors = colors
         )
-        if (state.binCodeError != null) {
-            Text(state.binCodeError!!.text, color = colors.danger, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-
-        if (state.binData != null) {
-            Spacer(Modifier.height(8.dp))
-            IssuingSelectedBinCard(
-                bin = state.binData,
-                accent = accent,
-                colors = colors,
-                onClear = onClearBin
-            )
-        }
-
-        if (state.binData != null) {
-            Spacer(Modifier.height(10.dp))
-            OnHandStockSection(
-                stockList = state.stockOnHandList,
-                selectedStock = state.selectedOnHandStock,
-                availableQty = state.availableStock,
-                isStockLoading = state.isStockLoading,
-                stockError = state.stockError,
-                stockSearchText = state.stockSearch,
-                onSearchTextChanged = onStockSearchChanged,
-                onStockSelected = onStockSelected,
-                accent = accent,
-                colors = colors
-            )
-        }
 
         Spacer(Modifier.height(10.dp))
         Field(stringResource(R.string.issued_qty), "0", state.quantity, onQtyChange, isNumber = true, center = true)
