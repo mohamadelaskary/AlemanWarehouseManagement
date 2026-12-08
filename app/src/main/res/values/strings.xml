@@ -505,4 +505,10 @@
     <string name="other_reason_note_error">Please enter a note when selecting \'Other\' reason</string>
     <string name="quantity_exceeds_available">Requested quantity exceeds available quantity (%1$d)</string>
     <string name="no_network_connection">No network connection</string>
+    <string name="filter">Filter</string>
+    <string name="start_date">Start Date</string>
+    <string name="end_date">End Date</string>
+    <string name="select_start_date">Select start date</string>
+    <string name="select_end_date">Select end date</string>
+    <string name="clear">Clear</string>
 </resources>

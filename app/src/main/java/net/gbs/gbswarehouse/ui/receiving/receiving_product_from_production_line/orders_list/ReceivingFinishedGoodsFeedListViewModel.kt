@@ -45,21 +45,20 @@ class ReceivingFinishedGoodsFeedListViewModel @Inject constructor(
                 loadOrders()
             }
             is ReceivingFinishedGoodsFeedOrdersListEvent.OnSearchTextChanged -> {
-                _uiState.update { it.copy(searchText = event.text) }
-                filterOrders(event.text)
+                filterOrders(event.text, _uiState.value.startDate, _uiState.value.endDate)
             }
-//            is ReceivingFinishedGoodsFeedOrdersListEvent.OnShowItemsButtonClicked -> {
-//                _uiState.update {
-//                    if (it.showItemsClickedCardIndex == event.currentIndex) {
-//                        it.copy(isItemsShowed = !it.isItemsShowed)
-//                    } else {
-//                        it.copy(
-//                            isItemsShowed = true,
-//                            showItemsClickedCardIndex = event.currentIndex
-//                        )
-//                    }
-//                }
-//            }
+            ReceivingFinishedGoodsFeedOrdersListEvent.OnToggleFilterDialog -> {
+                _uiState.update { it.copy(showFilterDialog = !it.showFilterDialog) }
+            }
+            is ReceivingFinishedGoodsFeedOrdersListEvent.OnStartDateSelected -> {
+                filterOrders(_uiState.value.searchText, event.date, _uiState.value.endDate)
+            }
+            is ReceivingFinishedGoodsFeedOrdersListEvent.OnEndDateSelected -> {
+                filterOrders(_uiState.value.searchText, _uiState.value.startDate, event.date)
+            }
+            ReceivingFinishedGoodsFeedOrdersListEvent.OnClearFilter -> {
+                filterOrders(_uiState.value.searchText, null, null)
+            }
         }
     }
 
@@ -74,17 +73,10 @@ class ReceivingFinishedGoodsFeedListViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 orderList = orders,
-                                orderFilteredList = if (it.searchText.isBlank()) orders else orders.filter { order ->
-                                    order.orderNumber.contains(it.searchText, ignoreCase = true) ||
-                                            order.orderDescription?.contains(it.searchText, ignoreCase = true) == true ||
-                                            order.productionOrderItems.any { item ->
-                                                item.materialCode?.contains(it.searchText, ignoreCase = true) == true ||
-                                                        item.materialDescription?.contains(it.searchText, ignoreCase = true) == true
-                                            }
-                                },
                                 loadingStatus = LoadingFinishedGoodsFeedOrdersListStatus.SUCCESS(orders)
                             )
                         }
+                        filterOrders(_uiState.value.searchText, _uiState.value.startDate, _uiState.value.endDate)
                     }
                     else -> {
                         val message = when (result) {
@@ -107,21 +99,46 @@ class ReceivingFinishedGoodsFeedListViewModel @Inject constructor(
         }
     }
 
-    private fun filterOrders(query: String) {
+    private fun filterOrders(query: String, startDate: String?, endDate: String?) {
         _uiState.update { state ->
-            val filteredList = if (query.isBlank()) {
-                state.orderList
-            } else {
-                state.orderList.filter {
-                    it.orderNumber.contains(query, ignoreCase = true) ||
-                            it.orderDescription?.contains(query, ignoreCase = true) == true ||
-                            it.productionOrderItems.any { item ->
-                                item.materialCode?.contains(query, ignoreCase = true) == true ||
-                                        item.materialDescription?.contains(query, ignoreCase = true) == true
+            val filtered = state.orderList.filter { order ->
+                val matchesSearch = query.isBlank() ||
+                        order.orderNumber.contains(query, ignoreCase = true) ||
+                        order.orderDescription?.contains(query, ignoreCase = true) == true ||
+                        order.productionOrderItems.any { item ->
+                            item.materialCode?.contains(query, ignoreCase = true) == true ||
+                                    item.materialDescription?.contains(query, ignoreCase = true) == true
+                        }
+
+                val matchesDate = if (startDate.isNullOrBlank() && endDate.isNullOrBlank()) {
+                    true
+                } else {
+                    order.productionOrderItems.any { item ->
+                        val itemDate = item.basicStartDate?.take(10)
+                        if (itemDate.isNullOrBlank()) {
+                            false
+                        } else {
+                            when {
+                                !startDate.isNullOrBlank() && !endDate.isNullOrBlank() ->
+                                    itemDate in startDate..endDate
+                                !startDate.isNullOrBlank() ->
+                                    itemDate >= startDate
+                                !endDate.isNullOrBlank() ->
+                                    itemDate <= endDate
+                                else -> true
                             }
+                        }
+                    }
                 }
+
+                matchesSearch && matchesDate
             }
-            state.copy(orderFilteredList = filteredList)
+            state.copy(
+                searchText = query,
+                startDate = startDate,
+                endDate = endDate,
+                orderFilteredList = filtered
+            )
         }
     }
 }

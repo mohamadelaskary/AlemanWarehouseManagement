@@ -6,6 +6,9 @@ data class ReceivingFinishedGoodsFeedOrdersListState (
     val orderList: List<FinishedGoodsFeedProductionOrder> = emptyList(),
     val orderFilteredList: List<FinishedGoodsFeedProductionOrder> = emptyList(),
     val searchText: String = "",
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val showFilterDialog: Boolean = false,
     val loadingStatus: LoadingFinishedGoodsFeedOrdersListStatus = LoadingFinishedGoodsFeedOrdersListStatus.LOADING,
 //    val isItemsShowed: Boolean = false,
 //    val showItemsClickedCardIndex: Int = -1

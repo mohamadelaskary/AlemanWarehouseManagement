@@ -2,6 +2,7 @@ package net.gbs.gbswarehouse.ui.receiving.receiving_product_from_production_line
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,13 +14,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,9 +49,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import net.gbs.gbswarehouse.BottomSheetDialog
+import net.gbs.gbswarehouse.DatePickerField
 import net.gbs.gbswarehouse.OutlineBtn
 import net.gbs.gbswarehouse.R
-import net.gbs.gbswarehouse.SearchAndSyncRow
 import net.gbs.gbswarehouse.Screens
 import net.gbs.gbswarehouse.TopBar
 import net.gbs.gbswarehouse.domain.model.FinishedGoodsFeedProductionOrder
@@ -72,19 +81,60 @@ fun ReceivingFinishedGoodFromProductionListScreen(
             onBack = { navController.popBackStack() }
         )
 
-        SearchAndSyncRow(
-            accent = accent,
-            isSyncing = viewModel.isSyncing,
-            onSync = { viewModel.syncData() },
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        ) { searchModifier ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             SearchBox(
                 value = state.searchText,
                 onValueChange = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnSearchTextChanged(it)) },
                 onSearchButtonClicked = { },
                 placeholder = stringResource(R.string.search_by_number),
-                modifier = searchModifier
+                modifier = Modifier.weight(1f)
             )
+
+            val hasActiveFilter = !state.startDate.isNullOrBlank() || !state.endDate.isNullOrBlank()
+            IconButton(
+                onClick = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnToggleFilterDialog) },
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .border(1.dp, if (hasActiveFilter) accent else colors.border, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = stringResource(R.string.filter),
+                    tint = if (hasActiveFilter) accent else colors.muted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            IconButton(
+                onClick = { viewModel.syncData() },
+                enabled = !viewModel.isSyncing,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .border(1.dp, colors.border, CircleShape)
+            ) {
+                if (viewModel.isSyncing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = accent
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Sync,
+                        contentDescription = "Sync",
+                        tint = accent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
 
         Row(
@@ -137,6 +187,61 @@ fun ReceivingFinishedGoodFromProductionListScreen(
                                 }, isItemsShowed = true)
                             Spacer(Modifier.height(8.dp))
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    if (state.showFilterDialog) {
+        BottomSheetDialog(
+            title = stringResource(R.string.filter),
+            onClose = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnToggleFilterDialog) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(stringResource(R.string.start_date), color = colors.muted, fontSize = 12.sp)
+                DatePickerField(
+                    value = state.startDate,
+                    onDateSelected = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnStartDateSelected(it)) },
+                    label = stringResource(R.string.select_start_date),
+                    hint = stringResource(R.string.select_start_date)
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Text(stringResource(R.string.end_date), color = colors.muted, fontSize = 12.sp)
+                DatePickerField(
+                    value = state.endDate,
+                    onDateSelected = { viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnEndDateSelected(it)) },
+                    label = stringResource(R.string.select_end_date),
+                    hint = stringResource(R.string.select_end_date)
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlineBtn(
+                        label = stringResource(R.string.clear),
+                        color = colors.danger,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnClearFilter)
+                    }
+
+                    OutlineBtn(
+                        label = stringResource(R.string.cancel),
+                        color = accent,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        viewModel.onEvent(ReceivingFinishedGoodsFeedOrdersListEvent.OnToggleFilterDialog)
                     }
                 }
             }

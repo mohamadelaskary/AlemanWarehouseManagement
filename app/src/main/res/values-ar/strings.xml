@@ -504,4 +504,10 @@
     <string name="other_reason_note_error">يجب كتابة ملاحظة عند اختيار سبب أخرى</string>
     <string name="quantity_exceeds_available">الكمية المطلوب تحميلها تتجاوز الكمية المتاحة (%1$d)</string>
     <string name="no_network_connection">لا يوجد اتصال بالشبكة</string>
+    <string name="filter">تصفية</string>
+    <string name="start_date">تاريخ البدء</string>
+    <string name="end_date">تاريخ الانتهاء</string>
+    <string name="select_start_date">اختر تاريخ البدء</string>
+    <string name="select_end_date">اختر تاريخ الانتهاء</string>
+    <string name="clear">مسح</string>
 </resources>
